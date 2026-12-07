@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olist Data Engineering Project — Medallion Architecture &amp; ETL Process</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-image:
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.58), rgba(15, 23, 42, 0.72)),
+        url('background2.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    .etl-overview-card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.86), rgba(30, 41, 59, 0.78));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      box-shadow: 0 18px 36px -12px rgba(2, 6, 23, 0.75);
+    }
+
+    .etl-explorer-card {
+      background: linear-gradient(145deg, rgba(12, 26, 46, 0.88), rgba(15, 23, 42, 0.84));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 18px 36px -12px rgba(2, 6, 23, 0.78);
+    }
+
+    .workflow-tree-card {
+      background: linear-gradient(145deg, rgba(30, 22, 12, 0.85), rgba(15, 23, 42, 0.86));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 18px 36px -12px rgba(2, 6, 23, 0.78);
+    }
+
+    @keyframes subtlePulseHint {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.28); }
+      50% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+    }
+
+    @keyframes contentFadeSlide {
+      0% {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .etl-tab-btn {
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.2s ease,
+                  border-color 0.2s ease,
+                  box-shadow 0.25s ease,
+                  color 0.2s ease;
+      animation: subtlePulseHint 2.8s infinite;
+    }
+
+    .etl-tab-btn:hover {
+      transform: translateY(-2px) scale(1.015);
+      border-color: rgba(56, 189, 248, 0.85);
+      background-color: rgba(14, 165, 233, 0.18);
+      box-shadow: 0 8px 20px -6px rgba(56, 189, 248, 0.45);
+    }
+
+    .etl-tab-btn:active {
+      transform: translateY(0px) scale(0.985);
+    }
+
+    .etl-tab-btn.is-active {
+      animation: none;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(249, 115, 22, 0.22));
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45), 0 10px 24px -6px rgba(14, 165, 233, 0.55);
+    }
+
+    .tab-content-animate {
+      animation: contentFadeSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+pre.code-clean-box,
+pre.tree-clean-box {
+  white-space: pre-wrap;       /* Wrap code lines naturally to fit box width */
+  overflow-wrap: anywhere;     /* Break long string literals safely */
+  word-break: break-word;      /* Prevent horizontal scrollbars completely */
+  tab-size: 4;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+    /* Floating Up / Down Box Stepper */
+    .box-stepper {
+      position: fixed;
+      right: 16px;
+      bottom: 24px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.65);
+    }
+
+    .box-stepper-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .box-stepper-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.7);
+      transform: scale(1.05);
+    }
+
+    .box-stepper-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .box-stepper-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      color: #cbd5e1;
+      padding: 1px 4px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
+
+  <!-- TOP NAV HEADER -->
+  <header class="max-w-7xl mx-auto w-full pb-4 mb-5 border-b border-slate-700/70">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <a href="page_1_executive_summary.html" class="flex items-center gap-3.5 group focus:outline-none focus:ring-2 focus:ring-orange-400 rounded-xl p-1 -ml-1 transition">
+        <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-400/40 flex items-center justify-center text-orange-400 group-hover:bg-orange-500/25 transition shrink-0">
+          <i class="fa-solid fa-gears text-lg"></i>
+        </div>
+        <div>
+          <span class="block text-lg sm:text-xl font-bold text-white group-hover:text-orange-300 transition tracking-tight">
+            Olist Data Engineering Project
+          </span>
+          <span class="block text-xs sm:text-sm text-slate-300">
+            Medallion Architecture, Fabric Workflow &amp; 3 ETL Processes
+          </span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary Page Navigation" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <a href="page_1_executive_summary.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">1. Overview</a>
+        <a href="page_2_data_model.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">2. Data Model</a>
+        <a href="page_3_etl_process.html" aria-current="page" class="px-3 py-1.5 rounded-lg bg-orange-500 text-slate-950 font-semibold text-xs shadow-sm transition">3. ETL Process</a>
+        <a href="page_4_logging_qc.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">4. Logging &amp; QC</a>
+        <a href="page_5_cicd_pivot.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">5. CI/CD Pivot</a>
+        <a href="page_6_analysis_viz.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">6. Analysis &amp; Viz</a>
+        <a href="page_7_challenges_summary.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">7. Challenges &amp; Summary</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto w-full flex-1 space-y-6">
+
+    <!-- 1. MEDALLION ARCHITECTURE & FABRIC PIPELINE WORKFLOW -->
+    <section id="box-1-medallion" data-jump-box="Medallion & Workflow" aria-label="Medallion Architecture and Fabric Pipeline Workflow" class="etl-overview-card rounded-2xl p-5 sm:p-6 space-y-5 scroll-mt-6">
+      <div class="flex flex-col lg:flex-row items-start justify-between gap-6">
+        <div class="space-y-3 flex-1">
+          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            <i class="fa-solid fa-layer-group text-orange-400"></i>
+            Medallion Architecture &amp; Fabric Pipeline Workflow
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-100 leading-relaxed">
+            Defines how data flows from raw ingestion to analytical output—and how each layer enforces data quality, business logic, and schema consistency across 9 Olist datasets (<strong>1,542,411</strong> raw rows).
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+            <div class="rounded-xl bg-slate-950/80 border border-orange-500/40 p-3.5 space-y-1.5">
+              <div class="text-xs font-mono font-bold text-orange-300 uppercase">Bronze · Raw Ingestion</div>
+              <p class="text-xs text-slate-200 leading-relaxed">
+                Loads raw CSVs safely with <code class="text-orange-200">multiLine=True</code> and quoting/encoding handling into Bronze Delta tables for reproducibility and baseline row counts.
+              </p>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-sky-500/40 p-3.5 space-y-1.5">
+              <div class="text-xs font-mono font-bold text-sky-300 uppercase">Silver · Cleaning &amp; Conformance</div>
+              <p class="text-xs text-slate-200 leading-relaxed">
+                Fixes <code class="text-sky-200">customer_unique_id</code> and order payment rollups, normalizes strings/states/timestamps, runs assertions, and quarantines invalid rows to <code class="text-sky-200">dbo.dq_invalid_row_logs</code>.
+              </p>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-emerald-500/40 p-3.5 space-y-1.5">
+              <div class="text-xs font-mono font-bold text-emerald-300 uppercase">Gold · Star Schema &amp; KPIs</div>
+              <p class="text-xs text-slate-200 leading-relaxed">
+                Builds conformed dimensions (<code class="text-emerald-200">dim_customer</code>, <code class="text-emerald-200">dim_product</code>, <code class="text-emerald-200">dim_seller</code>, <code class="text-emerald-200">dim_date</code>) and facts (<code class="text-emerald-200">fact_order</code>, <code class="text-emerald-200">fact_order_item</code>, <code class="text-emerald-200">fact_review</code>) for Direct Lake.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full lg:w-72 flex flex-col gap-3 shrink-0">
+          <div class="bg-slate-950/80 border border-sky-500/40 rounded-xl p-4 space-y-1.5">
+            <div class="text-[10px] font-mono text-sky-300 uppercase tracking-wider">FABRIC PIPELINE WORKFLOW</div>
+            <div class="text-xs text-slate-200 leading-relaxed font-mono">
+              GitHub PR &rarr; CI (<code class="text-sky-300">ruff/black/pytest</code>) &rarr; Fabric Pipeline (<code class="text-sky-300">Bronze &rarr; Silver &rarr; Gold</code>) &rarr; Direct Lake
+            </div>
+          </div>
+          <div class="bg-slate-950/80 border border-emerald-500/40 rounded-xl p-4 text-center">
+            <div class="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">CONSISTENCY &amp; GATES</div>
+            <div class="text-base font-bold text-emerald-400">PK/FK, Grain &amp; Loss Checks</div>
+            <div class="text-[11px] text-slate-400 mt-1">Stops Gold if loss exceeds threshold</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INTERACTIVE 3-PROCESS EXPLORER -->
+    <section id="box-2-etl-explorer" data-jump-box="3 ETL Processes" aria-label="Interactive 3 ETL Processes Explorer" class="etl-explorer-card rounded-2xl p-5 sm:p-6 space-y-5 scroll-mt-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-sky-400/25">
+        <div class="space-y-1">
+          <h2 id="active-etl-heading" class="text-lg sm:text-xl font-bold text-white pt-1">
+            Process 1: Bronze Ingestion — Raw CSV Landing &amp; Baseline Audit
+          </h2>
+          <p id="active-etl-subtitle" class="text-xs sm:text-sm text-slate-300">
+            Loads raw Olist CSVs safely into OneLake Bronze Delta tables and captures baseline row counts before any transformation.
+          </p>
+        </div>
+
+        <div role="tablist" aria-label="3 ETL Process Tabs" class="grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
+          <button
+            type="button"
+            role="tab"
+            id="etl-tab-bronze"
+            aria-selected="true"
+            onclick="selectEtlTab('bronze')"
+            class="etl-tab-btn is-active px-3.5 py-2.5 rounded-xl border border-sky-400/50 bg-slate-900/90 text-left flex items-center gap-2.5 text-xs font-semibold text-sky-200"
+          >
+            <span class="w-6 h-6 rounded-lg bg-orange-500/20 border border-orange-400/40 flex items-center justify-center text-orange-300 shrink-0">
+              <i class="fa-solid fa-download text-[11px]"></i>
+            </span>
+            <div>
+              <span class="block leading-tight">1. Bronze Ingestion</span>
+              <span class="block text-[10px] font-mono text-orange-300/80">Raw CSV &rarr; Delta</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="etl-tab-silver"
+            aria-selected="false"
+            onclick="selectEtlTab('silver')"
+            class="etl-tab-btn px-3.5 py-2.5 rounded-xl border border-slate-600/80 bg-slate-900/85 text-left flex items-center gap-2.5 text-xs font-semibold text-slate-200"
+          >
+            <span class="w-6 h-6 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0">
+              <i class="fa-solid fa-broom text-[11px]"></i>
+            </span>
+            <div>
+              <span class="block leading-tight">2. Silver Cleaning</span>
+              <span class="block text-[10px] font-mono text-sky-300/80">Grain Fix &amp; DQ</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="etl-tab-gold"
+            aria-selected="false"
+            onclick="selectEtlTab('gold')"
+            class="etl-tab-btn px-3.5 py-2.5 rounded-xl border border-slate-600/80 bg-slate-900/85 text-left flex items-center gap-2.5 text-xs font-semibold text-slate-200"
+          >
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+              <i class="fa-solid fa-crown text-[11px]"></i>
+            </span>
+            <div>
+              <span class="block leading-tight">3. Gold Star Schema</span>
+              <span class="block text-[10px] font-mono text-emerald-300/80">Dims, Facts &amp; KPIs</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div id="etl-animated-panel" class="tab-content-animate space-y-5">
+        <!-- 3 BOXES ABOVE CODE: DECISION MAKING, STEP, FUNCTION BOX -->
+        <div id="etl-notes-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+
+        <!-- CODE & WALKTHROUGH GRID -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+<!-- LEFT FABRIC / VS CODE BOX (Clean wrapped text, no slider) -->
+<div class="rounded-xl border border-sky-400/45 bg-slate-950/95 overflow-hidden flex flex-col">
+  <div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-900 border-b border-slate-800 text-xs font-mono">
+    <span id="etl-code-label" class="text-sky-300 font-semibold">Fabric / VS Code: Bronze Ingestion</span>
+    <span class="text-[11px] text-slate-400">PySpark / SQL</span>
+  </div>
+  <pre id="etl-code-box" class="code-clean-box p-4 text-xs text-slate-100 leading-relaxed flex-1"></pre>
+</div>
+
+          <div class="rounded-xl border border-emerald-400/40 bg-slate-950/90 overflow-hidden flex flex-col">
+            <div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-900 border-b border-slate-800 text-xs font-mono">
+              <span id="etl-walkthrough-label" class="text-emerald-300 font-semibold">Walkthrough Explanation &amp; Interview Points</span>
+              <span class="text-[11px] text-slate-400">Decisions &amp; Traps</span>
+            </div>
+            <div id="etl-steps-container" class="p-4 space-y-3 flex-1"></div>
+          </div>
+        </div>
+
+        <!-- STEP SUMMARY TABLE FOR ACTIVE PROCESS -->
+        <div class="rounded-xl border border-slate-700/80 bg-slate-950/85 overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-slate-900 border-b border-slate-800 text-xs font-mono text-amber-300 font-semibold">
+            Process Step Summary Table
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-900/70 text-slate-300 font-mono border-b border-slate-800">
+                  <th class="p-3">Step</th>
+                  <th class="p-3">Key Decision / Rule</th>
+                  <th class="p-3">Function / Target</th>
+                  <th class="p-3">Interview Takeaway</th>
+                </tr>
+              </thead>
+              <tbody id="etl-summary-tbody" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. FULL FOLDER TREE LIST FOR FABRIC & VS CODE -->
+    <section id="box-3-folder-tree" data-jump-box="Fabric & VS Code Tree" aria-label="Full Folder Tree for Fabric and VS Code" class="workflow-tree-card rounded-2xl p-5 sm:p-6 space-y-4 scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-amber-500/30">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-folder-tree text-amber-400"></i>
+            <span>Full Folder Tree: VS Code Repository &amp; Microsoft Fabric Lakehouse</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Complete directory structure separating local PySpark code, unit tests, and CI from Fabric notebooks, pipelines, and Delta tables.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-mono w-fit">
+          VS Code + Fabric
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-xl border border-sky-400/40 bg-slate-950/95 overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-slate-900 border-b border-slate-800 text-xs font-mono text-sky-300 font-semibold">
+            VS Code — Local Project Tree
+          </div>
+          <pre class="tree-clean-box p-4 text-xs text-slate-200 leading-relaxed">olist-data-engineering/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  # ruff, black, pytest checks
+├── src/
+│   ├── __init__.py
+│   ├── ingest_bronze.py            # multi-line CSV read &amp; Bronze write
+│   ├── cleaning_customers.py       # customer_unique_id &amp; first order
+│   ├── cleaning_orders.py          # order &amp; payment rollup logic
+│   ├── cleaning_reviews.py         # [\r\n]+ safe text cleanup
+│   ├── validation_customers.py     # key &amp; domain assertions (ValueError)
+│   ├── validation_orders.py        # timestamp &amp; numeric integrity checks
+│   ├── build_gold_schema.py        # dims, facts, event &amp; price ratios
+│   └── logger.py                   # rowcount, DLQ &amp; loss breaker
+├── tests/
+│   ├── test_cleaning_customers.py
+│   ├── test_cleaning_orders.py
+│   └── test_validation.py
+├── notebooks/                      # local dev notebooks (no raw CSVs)
+└── requirements.txt</pre>
+        </div>
+
+        <div class="rounded-xl border border-emerald-400/40 bg-slate-950/95 overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-slate-900 border-b border-slate-800 text-xs font-mono text-emerald-300 font-semibold">
+            Microsoft Fabric — Workspace &amp; Lakehouse Tree
+          </div>
+          <pre class="tree-clean-box p-4 text-xs text-slate-200 leading-relaxed">Fabric Workspace (Olist Analytics)/
+├── Pipelines/
+│   └── Olist_ETL_Pipeline          # Bronze -&gt; Silver -&gt; Gold orchestrator
+├── Notebooks/
+│   ├── 01_Bronze_Ingest.Notebook
+│   ├── Data_Profiling.Notebook
+│   ├── 02_Silver_Clean.Notebook
+│   ├── Dynamic_DQ.Notebook
+│   └── 03_Gold_StarSchema.Notebook
+├── Lakehouse (OneLake)/
+│   ├── Files/                      # raw CSV landing files
+│   └── Tables/
+│       ├── bronze_*                # raw Bronze Delta tables
+│       └── dbo/                    # managed SQL/Delta catalog
+│           ├── silver_*            # cleaned Silver tables
+│           ├── gold_dim_*          # dim_date, dim_customer, dim_product, dim_seller
+│           ├── gold_fact_*         # fact_order, fact_order_item, fact_review
+│           ├── dq_invalid_row_logs # quarantined bad rows
+│           ├── dq_rowcount_logs
+│           └── dq_summary
+└── Semantic Model / Report (Power BI Direct Lake)</pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING UP / DOWN BOX STEPPER -->
+  <div class="box-stepper" role="group" aria-label="Jump between boxes">
+    <button type="button" id="btn-box-up" class="box-stepper-btn" onclick="jumpBox(-1)" title="Previous box" aria-label="Previous box">
+      <i class="fa-solid fa-chevron-up text-xs"></i>
+    </button>
+    <span id="box-stepper-counter" class="box-stepper-label" title="Current box">1/3</span>
+    <button type="button" id="btn-box-down" class="box-stepper-btn" onclick="jumpBox(1)" title="Next box" aria-label="Next box">
+      <i class="fa-solid fa-chevron-down text-xs"></i>
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="max-w-7xl mx-auto w-full pt-4 mt-6 border-t border-slate-700/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-300 font-mono">
+    <span>Olist Data Engineering Case Study · Page 3 of 7</span>
+    <span>Group 2 · Error404</span>
+  </footer>
+
+  <script>
+    const DATASET_BADGE_STYLES = {
+      sky: "bg-sky-500/15 border-sky-400/40 text-sky-300",
+      violet: "bg-violet-500/15 border-violet-400/40 text-violet-300",
+      emerald: "bg-emerald-500/15 border-emerald-400/40 text-emerald-300",
+      amber: "bg-amber-500/15 border-amber-400/40 text-amber-300",
+      rose: "bg-rose-500/15 border-rose-400/40 text-rose-300"
+    };
+
+    const COMMENT_COLOR_CLASSES = {
+      sky: "text-sky-300 font-medium",
+      violet: "text-violet-300 font-medium",
+      emerald: "text-emerald-300 font-medium",
+      amber: "text-amber-300 font-medium",
+      default: "text-emerald-300"
+    };
+
+    const FALLBACK_ETL_TABS = {
+      bronze: {
+        tabId: "etl-tab-bronze",
+        heading: "Process 1: Bronze Ingestion — Raw CSV Landing & Baseline Audit",
+        subtitle: "Loads raw Olist CSVs safely into OneLake Bronze Delta tables and captures baseline row counts before any transformation.",
+        codeLabel: "Fabric / VS Code: src/ingest_bronze.py & 01_Bronze_Ingest.Notebook",
+        code: `# [orders] Usual mistake: reading multi-line review/address CSVs with multiLine=False; fix: enable multiLine=True and keep raw fidelity
+def read_raw_olist_csv(spark, csv_path: str):
+    return (
+        spark.read
+        .option("header", True)
+        .option("multiLine", True)
+        .option("escape", '"')
+        .csv(csv_path)
+    )
+
+# [payments] Land raw records in Bronze Delta without dropping rows or inventing business columns
+def write_bronze_table(df_raw, target_table: str):
+    df_raw.write.format("delta").mode("overwrite").saveAsTable(target_table)
+    return df_raw.count()
+
+# [customers] Capture before_clean count immediately after Bronze landing for downstream audit
+def ingest_dataset_to_bronze(spark, dataset: str, csv_path: str, target_table: str, run_id: str):
+    df_raw = read_raw_olist_csv(spark, csv_path)
+    raw_cnt = write_bronze_table(df_raw, target_table)
+    log_stage_and_check_breaker(
+        dataset=dataset,
+        stage="bronze_landed",
+        before_cnt=raw_cnt,
+        after_cnt=raw_cnt,
+        invalid_cnt=0,
+        run_id=run_id,
+    )
+    return raw_cnt`,
+        walkthroughLabel: "Walkthrough Explanation & Interview Points (Bronze)",
+        steps: [
+          {
+            title: "orders: Multi-Line CSV Safety vs. Default Parser Bug",
+            badge: "orders · emerald",
+            tone: "emerald",
+            detail: `• Usual way / Wrong: Leaving multiLine=False when ingesting CSVs with embedded newlines in review comments or addresses, splitting one record across rows and shifting columns.
+• Project fix (in code): Set .option("multiLine", True) and .option("escape", '"') in read_raw_olist_csv() so embedded line breaks stay inside quoted fields.
+• Interview point: Shows awareness of file-level parsing traps before Spark transformations run.`
+          },
+          {
+            title: "payments & customers: Raw Fidelity First, No Destructive Drops in Bronze",
+            badge: "payments · violet",
+            tone: "violet",
+            detail: `• Usual way / Wrong: Dropping nulls, filtering rows, or casting aggressively at landing—destroying raw evidence when schema or business rules evolve.
+• Project fix (in code): Land raw records into Bronze Delta tables and record raw_cnt as the baseline before_cnt for downstream stage comparisons.
+• Interview point: Explains why Bronze acts as a reproducible landing zone for replay and root-cause auditing.`
+          }
+        ],
+        notes: [
+          {
+            title: "Decision Making",
+            text: "Kept Bronze raw and non-destructive with multiLine=True enabled so embedded newlines never split rows before cleaning."
+          },
+          {
+            title: "Step",
+            text: "Read raw CSV with multiLine/escape options -> write Bronze Delta table -> log baseline before_clean row count."
+          },
+          {
+            title: "Function Box",
+            text: "spark.read.option('multiLine', True).csv(), write.format('delta').mode('overwrite').saveAsTable(), log_stage_and_check_breaker()."
+          }
+        ],
+        summaryRows: [
+          {
+            step: "1.1 Multi-Line CSV Read",
+            decision: "Enable multiLine=True & escape='\"' on raw CSVs",
+            target: "read_raw_olist_csv()",
+            interview: "Prevents embedded text newlines from breaking row grain at ingestion."
+          },
+          {
+            step: "1.2 Raw Delta Landing",
+            decision: "Preserve raw fidelity without destructive drops in Bronze",
+            target: "write_bronze_table() -> bronze_*",
+            interview: "Supports replay and debugging if upstream assumptions change."
+          },
+          {
+            step: "1.3 Baseline Row Audit",
+            decision: "Record raw_cnt as before_clean baseline",
+            target: "log_stage_and_check_breaker()",
+            interview: "Gives a reliable denominator for downstream drop-rate checks."
+          }
+        ]
+      },
+
+      silver: {
+        tabId: "etl-tab-silver",
+        heading: "Process 2: Silver Cleaning — Grain Rollups, Regex & Quarantine",
+        subtitle: "Fixes Olist customer/payment grain traps, normalizes fields, runs assertions, and quarantines bad rows to dbo.dq_invalid_row_logs.",
+        codeLabel: "Fabric / VS Code: src/cleaning_*.py, src/validation_*.py & Dynamic_DQ.Notebook",
+        code: `# [customers] Roll up by customer_unique_id (~96.1k) & global first order rather than per-order customer_id (~99.4k)
+def enrich_customer_grain(df_customers, df_orders):
+    first_order_df = (
+        df_orders.groupBy("customer_unique_id")
+        .agg(F.min("order_purchase_timestamp").alias("first_order_ts"))
+    )
+    return (
+        df_customers
+        .withColumn("customer_city", F.lower(F.trim(F.col("customer_city"))))
+        .withColumn("customer_state", F.upper(F.trim(F.col("customer_state"))))
+        .join(first_order_df, "customer_unique_id", "left")
+    )
+
+# [payments] Normalize 0 credit-card installments to 1 and aggregate per order_id to prevent double counting
+def rollup_payments_by_order(df_payments):
+    norm_df = df_payments.withColumn(
+        "installments_clean",
+        F.when(
+            (F.lower(F.trim(F.col("payment_type"))) == "credit_card") & (F.col("payment_installments") <= 0),
+            F.lit(1),
+        ).otherwise(F.col("payment_installments")),
+    )
+    return norm_df.groupBy("order_id").agg(
+        F.sum("payment_value").alias("total_payment_value"),
+        F.max("installments_clean").alias("max_installments"),
+    )
+
+# [reviews] Flatten only [\\r\\n]+ line breaks so word spacing stays intact; quarantine invalid rows
+def sanitize_review_text(df_reviews):
+    cleaned = F.trim(F.regexp_replace(F.col("review_comment_message"), r"[\\r\\n]+", " "))
+    return df_reviews.withColumn(
+        "review_comment_clean",
+        F.when(cleaned == "", F.lit(None)).otherwise(cleaned),
+    )`,
+        walkthroughLabel: "Walkthrough Explanation & Interview Points (Silver)",
+        steps: [
+          {
+            title: "customers: customer_unique_id vs. customer_id Grain Trap",
+            badge: "customers · sky",
+            tone: "sky",
+            detail: `• Usual way / Wrong: Counting unique buyers via per-order customer_id (~99.4k), creating a false ~100% new-buyer rate and distorting repeat/cohort metrics.
+• Project fix (in code): Group orders by customer_unique_id using F.min("order_purchase_timestamp") to get true first-purchase dates and join standardized customer attributes.
+• Interview point: Core Olist modeling question—separating order-level customer IDs from true shopper identity.`
+          },
+          {
+            title: "payments & reviews: Pre-Join Rollup, Safe Regex & DLQ Quarantine",
+            badge: "payments & reviews · violet",
+            tone: "violet",
+            detail: `• Usual way / Wrong: Joining 1:N payment rows directly without order_id rollup, using r"\\s+" which removes spaces between words, or silently dropping bad rows.
+• Project fix (in code): Aggregate payments per order_id, replace only [\\r\\n]+ line breaks, run validation assertions, and quarantine bad rows to dbo.dq_invalid_row_logs.
+• Interview point: Shows how Silver enforces conformance and Dead-Letter Queue quarantine without losing observability.`
+          }
+        ],
+        notes: [
+          {
+            title: "Decision Making",
+            text: "Separated pure cleaning (cleaning_*.py), strict contract checks (validation_*.py), and DLQ quarantine (dbo.dq_invalid_row_logs) in Silver."
+          },
+          {
+            title: "Step",
+            text: "Standardize strings/states/types -> roll up payments by order_id & first order by customer_unique_id -> flatten [\\r\\n]+ -> validate & quarantine bad rows."
+          },
+          {
+            title: "Function Box",
+            text: "groupBy(), agg(), F.min(), F.sum(), F.max(), F.when(), F.regexp_replace(col, r'[\\r\\n]+', ' '), saveAsTable('dbo.silver_*')."
+          }
+        ],
+        summaryRows: [
+          {
+            step: "2.1 Customer & Payment Grain",
+            decision: "Key by customer_unique_id & roll up payments per order_id",
+            target: "enrich_customer_grain(), rollup_payments_by_order()",
+            interview: "Prevents ~100% false new-customer rate and payment join multiplication."
+          },
+          {
+            step: "2.2 Safe Text & Status Rules",
+            decision: "Flatten [\\r\\n]+ only; fix 0 installments; filter invalid states/scores",
+            target: "sanitize_review_text(), validation_*.py",
+            interview: "Avoids word-space loss from overly broad regexes."
+          },
+          {
+            step: "2.3 Quarantine & Silver Save",
+            decision: "Route invalid rows to DLQ; write clean rows to dbo.silver_*",
+            target: "dbo.dq_invalid_row_logs, dbo.silver_*",
+            interview: "Preserves bad-row evidence while keeping Silver clean for Gold."
+          }
+        ]
+      },
+
+      gold: {
+        tabId: "etl-tab-gold",
+        heading: "Process 3: Gold Star Schema — Dimensions, Facts, KPIs & Direct Lake",
+        subtitle: "Builds conformed dimensions and separate facts in strict order, derives event/pricing metrics, and validates cross-table consistency.",
+        codeLabel: "Fabric / VS Code: src/build_gold_schema.py & 03_Gold_StarSchema.Notebook",
+        code: `# [orders] Build conformed dimensions first so surrogate/natural lookups & event dates are consistent
+def build_dim_customer(df_silver_customers):
+    return (
+        df_silver_customers
+        .select("customer_unique_id", "city_clean", "state_clean", "global_first_order_ts")
+        .dropDuplicates(["customer_unique_id"])
+    )
+
+# [payments] Build 1:1 order fact and 1:N item fact separately; compute real discount vs non-event median
+def build_fact_order_and_discount(df_silver_orders, df_silver_payments_agg, df_items_with_event):
+    fact_order = (
+        df_silver_orders.alias("o")
+        .join(df_silver_payments_agg.alias("p"), "order_id", "left")
+    )
+    baseline = (
+        df_items_with_event.filter(F.col("is_black_friday") == 0)
+        .groupBy("product_id")
+        .agg(F.expr("percentile_approx(price, 0.5)").alias("baseline_median_price"))
+    )
+    event = (
+        df_items_with_event.filter(F.col("is_black_friday") == 1)
+        .groupBy("product_id")
+        .agg(F.expr("percentile_approx(price, 0.5)").alias("event_median_price"))
+    )
+    discounts = event.join(baseline, "product_id", "inner").withColumn(
+        "price_ratio",
+        (F.col("event_median_price") - F.col("baseline_median_price")) / F.col("baseline_median_price"),
+    )
+    return fact_order, discounts
+
+# [reviews] Anchor reviews to order purchase date/key to avoid review-lag distortion, then save Gold
+def publish_gold_table(df_gold, table_name: str):
+    df_gold.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(table_name)`,
+        walkthroughLabel: "Walkthrough Explanation & Interview Points (Gold)",
+        steps: [
+          {
+            title: "orders & payments: Separate Facts, Strict Join Order & Cross-Table Checks",
+            badge: "orders & payments · emerald",
+            tone: "emerald",
+            detail: `• Usual way / Wrong: Joining order_items and order_payments directly onto orders in one table, multiplying revenue or inflating row counts.
+• Project fix (in code): Keep fact_order (order grain) and fact_order_item (item grain) distinct, validate key/timestamp/delay consistency across joins, and write managed Gold tables.
+• Interview point: Explains star-schema grain discipline, cross-table consistency checks, and Power BI Direct Lake readiness.`
+          },
+          {
+            title: "reviews: Review Lag Fix, 2017 Black Friday Scope & Real Discount Ratio",
+            badge: "reviews · amber",
+            tone: "amber",
+            detail: `• Usual way / Wrong: Plotting reviews by review_creation_date (pushing post-event feedback into December), claiming multi-year Black Friday windows when 2016/2018 are incomplete, or inventing a fake discount column.
+• Project fix (in code): Anchor reviews to order_date_key / order_purchase_timestamp, scope event analysis to 2017 Black Friday vs. adjacent controls, and derive price_ratio from product baseline vs. event median price.
+• Interview point: High-impact interview answer showing analytical rigor and honesty about dataset limitations.`
+          }
+        ],
+        notes: [
+          {
+            title: "Decision Making",
+            text: "Split order vs. item facts, anchored reviews to purchase date, scoped to 2017 Black Friday vs. controls, and computed price_ratio from non-event baseline medians."
+          },
+          {
+            title: "Step",
+            text: "Build conformed dims -> assemble fact_order, fact_order_item & fact_review -> verify PK/FK, delay & timestamp consistency -> write dbo.gold_*."
+          },
+          {
+            title: "Function Box",
+            text: "dropDuplicates(), DataFrame.join(), F.expr('percentile_approx(price, 0.5)'), write.format('delta').saveAsTable('dbo.gold_*')."
+          }
+        ],
+        summaryRows: [
+          {
+            step: "3.1 Conformed Dimensions",
+            decision: "Build dim_date, dim_customer, dim_product, dim_seller first; drop dim_geolocation",
+            target: "dbo.gold_dim_*",
+            interview: "Avoids coordinate bloat and ensures shared filter keys across visuals."
+          },
+          {
+            step: "3.2 Distinct Facts & KPIs",
+            decision: "Separate fact_order & fact_order_item; derive price_ratio & delivery_delay_days",
+            target: "dbo.gold_fact_*",
+            interview: "Eliminates join multiplication and avoids fabricated discount columns."
+          },
+          {
+            step: "3.3 Review Lag & Consistency",
+            decision: "Join reviews to order_date_key; check PK/FK & timestamp logic before Direct Lake",
+            target: "fact_review, dbo.gold_*",
+            interview: "Attributes review sentiment to purchase day rather than delayed review date."
+          }
+        ]
+      }
+    };
+
+    function getCommentToneClass(commentText) {
+      const lower = (commentText || "").toLowerCase();
+      if (lower.includes("[customers]") || lower.includes("customer_unique_id")) return COMMENT_COLOR_CLASSES.sky;
+      if (lower.includes("[payments]") || lower.includes("installment") || lower.includes("fact_order")) return COMMENT_COLOR_CLASSES.violet;
+      if (lower.includes("[orders]") || lower.includes("multi-line") || lower.includes("dimensions")) return COMMENT_COLOR_CLASSES.emerald;
+      if (lower.includes("[reviews]") || lower.includes("regex") || lower.includes("review_creation_date")) return COMMENT_COLOR_CLASSES.amber;
+      return COMMENT_COLOR_CLASSES.default;
+    }
+
+    function renderCommentedCode(preEl, codeStr) {
+      preEl.innerHTML = "";
+      const lines = (codeStr || "").split("\n");
+      lines.forEach((line, idx) => {
+        const hashIdx = line.indexOf("#");
+        if (hashIdx !== -1) {
+          const prefix = line.slice(0, hashIdx);
+          const comment = line.slice(hashIdx);
+          if (prefix) preEl.appendChild(document.createTextNode(prefix));
+          const span = document.createElement("span");
+          span.className = getCommentToneClass(comment);
+          span.textContent = comment;
+          preEl.appendChild(span);
+        } else {
+          preEl.appendChild(document.createTextNode(line));
+        }
+        if (idx < lines.length - 1) {
+          preEl.appendChild(document.createTextNode("\n"));
+        }
+      });
+    }
+
+    function selectEtlTab(tabKey) {
+      const data = FALLBACK_ETL_TABS[tabKey] || FALLBACK_ETL_TABS.bronze;
+
+      Object.entries(FALLBACK_ETL_TABS).forEach(([key, cfg]) => {
+        const btn = document.getElementById(cfg.tabId);
+        if (!btn) return;
+        const isSelected = key === tabKey;
+        btn.classList.toggle("is-active", isSelected);
+        btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+      });
+
+      const panel = document.getElementById("etl-animated-panel");
+      if (panel) {
+        panel.classList.remove("tab-content-animate");
+        void panel.offsetWidth;
+        panel.classList.add("tab-content-animate");
+      }
+
+      document.getElementById("active-etl-heading").textContent = data.heading;
+      document.getElementById("active-etl-subtitle").textContent = data.subtitle;
+      document.getElementById("etl-code-label").textContent = data.codeLabel;
+      renderCommentedCode(document.getElementById("etl-code-box"), data.code);
+      document.getElementById("etl-walkthrough-label").textContent = data.walkthroughLabel;
+
+      const stepsContainer = document.getElementById("etl-steps-container");
+      stepsContainer.innerHTML = "";
+      data.steps.forEach((step, idx) => {
+        const toneCls = DATASET_BADGE_STYLES[step.tone] || DATASET_BADGE_STYLES.sky;
+        const card = document.createElement("div");
+        card.className = "p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2";
+
+        const topRow = document.createElement("div");
+        topRow.className = "flex flex-wrap items-center justify-between gap-2";
+
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "flex items-center gap-2 text-xs font-bold text-slate-100";
+
+        const numBadge = document.createElement("span");
+        numBadge.className = "w-5 h-5 rounded-full bg-slate-800 border border-slate-600 text-slate-200 text-[10px] flex items-center justify-center shrink-0";
+        numBadge.textContent = String(idx + 1);
+
+        const titleText = document.createElement("span");
+        titleText.textContent = step.title;
+
+        titleWrap.appendChild(numBadge);
+        titleWrap.appendChild(titleText);
+
+        const stageBadge = document.createElement("span");
+        stageBadge.className = `px-2 py-0.5 rounded border text-[10px] font-mono ${toneCls}`;
+        stageBadge.textContent = step.badge;
+
+        topRow.appendChild(titleWrap);
+        topRow.appendChild(stageBadge);
+
+        const detailContainer = document.createElement("div");
+        detailContainer.className = "text-xs text-slate-300 leading-relaxed pl-7 space-y-1";
+
+        (step.detail || "").split("\n").forEach((lineText) => {
+          if (!lineText.trim()) return;
+          const p = document.createElement("p");
+          p.textContent = lineText.trim();
+          detailContainer.appendChild(p);
+        });
+
+        card.appendChild(topRow);
+        card.appendChild(detailContainer);
+        stepsContainer.appendChild(card);
+      });
+
+      const notesGrid = document.getElementById("etl-notes-grid");
+      notesGrid.innerHTML = "";
+      const noteThemes = [
+        "text-orange-300 border-orange-500/40",
+        "text-sky-300 border-sky-500/40",
+        "text-emerald-300 border-emerald-500/40"
+      ];
+
+      data.notes.slice(0, 3).forEach((note, idx) => {
+        const [titleCls, borderCls] = noteThemes[idx % noteThemes.length].split(" ");
+        const box = document.createElement("div");
+        box.className = `rounded-xl bg-slate-950/85 border ${borderCls} p-3.5 space-y-1.5`;
+
+        const h3 = document.createElement("h3");
+        h3.className = `text-xs font-bold uppercase tracking-wider ${titleCls}`;
+        h3.textContent = note.title;
+
+        const p = document.createElement("p");
+        p.className = "text-xs text-slate-200 leading-relaxed";
+        p.textContent = note.text;
+
+        box.appendChild(h3);
+        box.appendChild(p);
+        notesGrid.appendChild(box);
+      });
+
+      const tbody = document.getElementById("etl-summary-tbody");
+      tbody.innerHTML = "";
+      (data.summaryRows || []).forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-900/50 transition";
+
+        const tdStep = document.createElement("td");
+        tdStep.className = "p-3 font-mono font-semibold text-sky-300";
+        tdStep.textContent = row.step;
+
+        const tdDec = document.createElement("td");
+        tdDec.className = "p-3 text-slate-200";
+        tdDec.textContent = row.decision;
+
+        const tdTgt = document.createElement("td");
+        tdTgt.className = "p-3 font-mono text-[11px] text-emerald-300";
+        tdTgt.textContent = row.target;
+
+        const tdInt = document.createElement("td");
+        tdInt.className = "p-3 text-slate-300";
+        tdInt.textContent = row.interview;
+
+        tr.appendChild(tdStep);
+        tr.appendChild(tdDec);
+        tr.appendChild(tdTgt);
+        tr.appendChild(tdInt);
+        tbody.appendChild(tr);
+      });
+    }
+
+    /* Up / Down Box Stepper Logic */
+    const jumpBoxes = Array.from(document.querySelectorAll("[data-jump-box]"));
+    let activeBoxIndex = 0;
+
+    function updateStepperUI() {
+      const counterEl = document.getElementById("box-stepper-counter");
+      const upBtn = document.getElementById("btn-box-up");
+      const downBtn = document.getElementById("btn-box-down");
+      if (counterEl) {
+        counterEl.textContent = `${activeBoxIndex + 1}/${jumpBoxes.length}`;
+        counterEl.title = jumpBoxes[activeBoxIndex]?.getAttribute("data-jump-box") || "";
+      }
+      if (upBtn) upBtn.disabled = activeBoxIndex <= 0;
+      if (downBtn) downBtn.disabled = activeBoxIndex >= jumpBoxes.length - 1;
+    }
+
+    function syncActiveBoxFromScroll() {
+      if (!jumpBoxes.length) return;
+      const scrollPos = window.scrollY + 140;
+      let currentIdx = 0;
+      jumpBoxes.forEach((box, idx) => {
+        if (box.offsetTop <= scrollPos) {
+          currentIdx = idx;
+        }
+      });
+      activeBoxIndex = currentIdx;
+      updateStepperUI();
+    }
+
+    function jumpBox(delta) {
+      if (!jumpBoxes.length) return;
+      const nextIdx = Math.min(Math.max(activeBoxIndex + delta, 0), jumpBoxes.length - 1);
+      activeBoxIndex = nextIdx;
+      updateStepperUI();
+      jumpBoxes[nextIdx].scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    window.addEventListener("scroll", syncActiveBoxFromScroll, { passive: true });
+    updateStepperUI();
+    selectEtlTab("bronze");
+  </script>
+</body>
+</html>

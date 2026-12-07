@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Page 3 Code, Summary &amp; Walkthrough Store (ETL Processes)</title>
+</head>
+<body>
+
+  <!-- PROCESS 1: BRONZE INGESTION -->
+  <div
+    data-etl-card-id="card1"
+    data-heading="Process 1: Bronze Ingestion — Raw CSV Landing &amp; Baseline Audit"
+    data-subtitle="Loads raw Olist CSVs safely into OneLake Bronze Delta tables and captures baseline row counts before any transformation."
+  >
+    <span data-left-label>Fabric / VS Code: src/ingest_bronze.py &amp; 01_Bronze_Ingest.Notebook</span>
+    <pre data-left-code># [orders] Usual mistake: reading multi-line review/address CSVs with multiLine=False; fix: enable multiLine=True and keep raw fidelity
+def read_raw_olist_csv(spark, csv_path: str):
+    return (
+        spark.read
+        .option("header", True)
+        .option("multiLine", True)
+        .option("escape", '"')
+        .csv(csv_path)
+    )
+
+# [payments] Land raw records in Bronze Delta without dropping rows or inventing business columns
+def write_bronze_table(df_raw, target_table: str):
+    df_raw.write.format("delta").mode("overwrite").saveAsTable(target_table)
+    return df_raw.count()
+
+# [customers] Capture before_clean count immediately after Bronze landing for downstream audit
+def ingest_dataset_to_bronze(spark, dataset: str, csv_path: str, target_table: str, run_id: str):
+    df_raw = read_raw_olist_csv(spark, csv_path)
+    raw_cnt = write_bronze_table(df_raw, target_table)
+    log_stage_and_check_breaker(
+        dataset=dataset,
+        stage="bronze_landed",
+        before_cnt=raw_cnt,
+        after_cnt=raw_cnt,
+        invalid_cnt=0,
+        run_id=run_id,
+    )
+    return raw_cnt</pre>
+
+    <span data-right-label>Walkthrough Explanation &amp; Interview Points (Bronze)</span>
+    <span data-step-title="orders: Multi-Line CSV Safety vs. Default Parser Bug" data-badge="orders · emerald">
+      • Usual way / Wrong: Leaving multiLine=False when ingesting CSVs with embedded newlines in review comments or addresses, splitting one record across rows and shifting columns.
+      • Project fix (in code): Set .option("multiLine", True) and .option("escape", '"') in read_raw_olist_csv() so embedded line breaks stay inside quoted fields.
+      • Interview point: Shows awareness of file-level parsing traps before Spark transformations run.
+    </span>
+    <span data-step-title="payments &amp; customers: Raw Fidelity First, No Destructive Drops in Bronze" data-badge="payments · violet">
+      • Usual way / Wrong: Dropping nulls, filtering rows, or casting aggressively at landing—destroying raw evidence when schema or business rules evolve.
+      • Project fix (in code): Land raw records into Bronze Delta tables and record raw_cnt as the baseline before_cnt for downstream stage comparisons.
+      • Interview point: Explains why Bronze acts as a reproducible landing zone for replay and root-cause auditing.
+    </span>
+
+    <div data-note-title="Decision Making">
+      Kept Bronze raw and non-destructive with multiLine=True enabled so embedded newlines never split rows before cleaning.
+    </div>
+    <div data-note-title="Step">
+      Read raw CSV with multiLine/escape options &rarr; write Bronze Delta table &rarr; log baseline before_clean row count.
+    </div>
+    <div data-note-title="Function Box">
+      spark.read.option('multiLine', True).csv(), write.format('delta').mode('overwrite').saveAsTable(), log_stage_and_check_breaker().
+    </div>
+  </div>
+
+  <!-- PROCESS 2: SILVER CLEANING & DQ -->
+  <div
+    data-etl-card-id="card2"
+    data-heading="Process 2: Silver Cleaning — Grain Rollups, Regex &amp; Quarantine"
+    data-subtitle="Fixes Olist customer/payment grain traps, normalizes fields, runs assertions, and quarantines bad rows to dbo.dq_invalid_row_logs."
+  >
+    <span data-left-label>Fabric / VS Code: src/cleaning_*.py, src/validation_*.py &amp; Dynamic_DQ.Notebook</span>
+    <pre data-left-code># [customers] Roll up by customer_unique_id (~96.1k) &amp; global first order rather than per-order customer_id (~99.4k)
+def enrich_customer_grain(df_customers, df_orders):
+    first_order_df = (
+        df_orders.groupBy("customer_unique_id")
+        .agg(F.min("order_purchase_timestamp").alias("first_order_ts"))
+    )
+    return (
+        df_customers
+        .withColumn("customer_city", F.lower(F.trim(F.col("customer_city"))))
+        .withColumn("customer_state", F.upper(F.trim(F.col("customer_state"))))
+        .join(first_order_df, "customer_unique_id", "left")
+    )
+
+# [payments] Normalize 0 credit-card installments to 1 and aggregate per order_id to prevent fan-out
+def rollup_payments_by_order(df_payments):
+    norm_df = df_payments.withColumn(
+        "installments_clean",
+        F.when(
+            (F.lower(F.trim(F.col("payment_type"))) == "credit_card") &amp; (F.col("payment_installments") &lt;= 0),
+            F.lit(1),
+        ).otherwise(F.col("payment_installments")),
+    )
+    return norm_df.groupBy("order_id").agg(
+        F.sum("payment_value").alias("total_payment_value"),
+        F.max("installments_clean").alias("max_installments"),
+    )
+
+# [reviews] Flatten only [\r\n]+ line breaks so word spacing stays intact; quarantine invalid rows
+def sanitize_review_text(df_reviews):
+    cleaned = F.trim(F.regexp_replace(F.col("review_comment_message"), r"[\r\n]+", " "))
+    return df_reviews.withColumn(
+        "review_comment_clean",
+        F.when(cleaned == "", F.lit(None)).otherwise(cleaned),
+    )</pre>
+
+    <span data-right-label>Walkthrough Explanation &amp; Interview Points (Silver)</span>
+    <span data-step-title="customers: customer_unique_id vs. customer_id Grain Trap" data-badge="customers · sky">
+      • Usual way / Wrong: Counting unique buyers via per-order customer_id (~99.4k), creating a false ~100% new-buyer rate and distorting repeat/cohort metrics.
+      • Project fix (in code): Group orders by customer_unique_id using F.min("order_purchase_timestamp") to get true first-purchase dates and join standardized customer attributes.
+      • Interview point: Core Olist modeling question—separating order-level customer IDs from true shopper identity.
+    </span>
+    <span data-step-title="payments &amp; reviews: Pre-Join Rollup, Safe Regex &amp; DLQ Quarantine" data-badge="payments &amp; reviews · violet">
+      • Usual way / Wrong: Joining 1:N payment rows directly without order_id rollup, using r"\s+" which removes spaces between words, or silently dropping bad rows.
+      • Project fix (in code): Aggregate payments per order_id, replace only [\r\n]+ line breaks, run validation assertions, and quarantine bad rows to dbo.dq_invalid_row_logs.
+      • Interview point: Shows how Silver enforces conformance and Dead-Letter Queue quarantine without losing observability.
+    </span>
+
+    <div data-note-title="Decision Making">
+      Separated pure cleaning (cleaning_*.py), strict contract checks (validation_*.py), and DLQ quarantine (dbo.dq_invalid_row_logs) in Silver.
+    </div>
+    <div data-note-title="Step">
+      Standardize strings/states/types &rarr; roll up payments by order_id &amp; first order by customer_unique_id &rarr; flatten [\r\n]+ &rarr; validate &amp; quarantine bad rows.
+    </div>
+    <div data-note-title="Function Box">
+      groupBy(), agg(), F.min(), F.sum(), F.max(), F.when(), F.regexp_replace(col, r'[\r\n]+', ' '), saveAsTable('dbo.silver_*').
+    </div>
+  </div>
+
+  <!-- PROCESS 3: GOLD STAR SCHEMA -->
+  <div
+    data-etl-card-id="card3"
+    data-heading="Process 3: Gold Star Schema — Dimensions, Facts, KPIs &amp; Direct Lake"
+    data-subtitle="Builds conformed dimensions and separate facts in strict order, derives event/pricing metrics, and validates cross-table consistency."
+  >
+    <span data-left-label>Fabric / VS Code: src/build_gold_schema.py &amp; 03_Gold_StarSchema.Notebook</span>
+    <pre data-left-code># [orders] Build conformed dimensions first so surrogate/natural lookups &amp; event dates are consistent
+def build_dim_customer(df_silver_customers):
+    return (
+        df_silver_customers
+        .select("customer_unique_id", "city_clean", "state_clean", "global_first_order_ts")
+        .dropDuplicates(["customer_unique_id"])
+    )
+
+# [payments] Build 1:1 order fact and 1:N item fact separately; compute real discount vs non-event median
+def build_fact_order_and_discount(df_silver_orders, df_silver_payments_agg, df_items_with_event):
+    fact_order = (
+        df_silver_orders.alias("o")
+        .join(df_silver_payments_agg.alias("p"), "order_id", "left")
+    )
+    baseline = (
+        df_items_with_event.filter(F.col("is_black_friday") == 0)
+        .groupBy("product_id")
+        .agg(F.expr("percentile_approx(price, 0.5)").alias("baseline_median_price"))
+    )
+    event = (
+        df_items_with_event.filter(F.col("is_black_friday") == 1)
+        .groupBy("product_id")
+        .agg(F.expr("percentile_approx(price, 0.5)").alias("event_median_price"))
+    )
+    discounts = event.join(baseline, "product_id", "inner").withColumn(
+        "price_ratio",
+        (F.col("event_median_price") - F.col("baseline_median_price")) / F.col("baseline_median_price"),
+    )
+    return fact_order, discounts
+
+# [reviews] Anchor reviews to order purchase date/key to avoid review-lag distortion, then save Gold
+def publish_gold_table(df_gold, table_name: str):
+    df_gold.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(table_name)</pre>
+
+    <span data-right-label>Walkthrough Explanation &amp; Interview Points (Gold)</span>
+    <span data-step-title="orders &amp; payments: Separate Facts, Strict Join Order &amp; Cross-Table Checks" data-badge="orders &amp; payments · emerald">
+      • Usual way / Wrong: Joining order_items and order_payments directly onto orders in one table, multiplying revenue or inflating row counts.
+      • Project fix (in code): Keep fact_order (order grain) and fact_order_item (item grain) distinct, validate key/timestamp/delay consistency across joins, and write managed Gold tables.
+      • Interview point: Explains star-schema grain discipline, cross-table consistency checks, and Power BI Direct Lake readiness.
+    </span>
+    <span data-step-title="reviews: Review Lag Fix, 2017 Black Friday Scope &amp; Real Discount Ratio" data-badge="reviews · amber">
+      • Usual way / Wrong: Plotting reviews by review_creation_date (pushing post-event feedback into December), claiming multi-year Black Friday windows when 2016/2018 are incomplete, or inventing a fake discount column.
+      • Project fix (in code): Anchor reviews to order_date_key / order_purchase_timestamp, scope event analysis to 2017 Black Friday vs. adjacent controls, and derive price_ratio from product baseline vs. event median price.
+      • Interview point: High-impact interview answer showing analytical rigor and honesty about dataset limitations.
+    </span>
+
+    <div data-note-title="Decision Making">
+      Split order vs. item facts, anchored reviews to purchase date, scoped to 2017 Black Friday vs. controls, and computed price_ratio from non-event baseline medians.
+    </div>
+    <div data-note-title="Step">
+      Build conformed dims &rarr; assemble fact_order, fact_order_item &amp; fact_review &rarr; verify PK/FK, delay &amp; timestamp consistency &rarr; write dbo.gold_*.
+    </div>
+    <div data-note-title="Function Box">
+      dropDuplicates(), DataFrame.join(), F.expr('percentile_approx(price, 0.5)'), write.format('delta').saveAsTable('dbo.gold_*').
+    </div>
+  </div>
+
+</body>
+</html>

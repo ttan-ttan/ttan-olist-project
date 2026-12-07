@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olist Data Engineering Project — Executive Summary</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-image:
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.65)),
+        url('background2.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* Glass Deck Card Styling */
+    .glass-slide-card {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Hover keyframes for continuous float and shimmer wave */
+    @keyframes continuousFloat {
+
+      0%,
+      100% {
+        transform: translateY(-8px);
+      }
+
+      50% {
+        transform: translateY(-13px);
+      }
+    }
+
+    @keyframes continuousWave {
+      0% {
+        transform: translateX(-100%) rotate(25deg);
+      }
+
+      100% {
+        transform: translateX(200%) rotate(25deg);
+      }
+    }
+
+    .shimmer-wave::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(60deg,
+          transparent 30%,
+          rgba(255, 255, 255, 0.09) 50%,
+          transparent 70%);
+      transform: translateX(-100%) rotate(25deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Individual Card Hover Activation */
+    .animated-card {
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .animated-card:hover {
+      animation: continuousFloat 2.5s ease-in-out infinite;
+      background: rgba(20, 30, 51, 0.88);
+      box-shadow: 0 20px 40px -10px rgba(2, 6, 23, 0.9);
+    }
+
+    .animated-card:hover.shimmer-wave::after {
+      opacity: 1;
+      animation: continuousWave 2.2s linear infinite;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col justify-between px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
+
+  <!-- TOP NAV HEADER -->
+  <header class="max-w-7xl mx-auto w-full pb-4 mb-6 border-b border-slate-700/70">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+
+      <!-- Clickable Title returning to Page 1 -->
+      <a href="page_1_executive_summary.html"
+        class="flex items-center gap-3.5 group focus:outline-none focus:ring-2 focus:ring-orange-400 rounded-xl p-1 -ml-1 transition"
+        title="Return to Executive Summary">
+        <div
+          class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-400/40 flex items-center justify-center text-orange-400 group-hover:bg-orange-500/25 transition shrink-0">
+          <i class="fa-solid fa-server text-lg"></i>
+        </div>
+        <div>
+          <span
+            class="block text-lg sm:text-xl font-bold text-white group-hover:text-orange-300 transition tracking-tight">
+            Olist Data Engineering Project
+          </span>
+          <span class="block text-xs sm:text-sm text-slate-300">
+            Medallion Lakehouse &amp; Star Schema
+          </span>
+        </div>
+      </a>
+
+      <!-- Page Navigation Buttons (7 Core Topics) -->
+      <nav aria-label="Primary Page Navigation" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <a href="page_1_executive_summary.html" aria-current="page"
+          class="px-3 py-1.5 rounded-lg bg-orange-500 text-slate-950 font-semibold text-xs transition">
+          1. Overview
+        </a>
+        <a href="page_2_data_model.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">
+          2. Data Model
+        </a>
+        <a href="page_3_etl_process.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">
+          3. ETL Process
+        </a>
+        <a href="page_4_logging_qc.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">
+          4. Logging &amp; QC
+        </a>
+        <a href="page_5_cicd_pivot.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">
+          5. CI/CD Pivot
+        </a>
+        <a href="page_6_analysis_viz.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">
+          6. Analysis &amp; Viz
+        </a>
+        <a href="page_7_challenges_summary.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">
+          7. Challenges &amp; Summary
+        </a>
+      </nav>
+
+    </div>
+  </header>
+
+  <!-- MAIN PRESENTATION AREA -->
+  <main class="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center space-y-6">
+
+    <!-- HERO EXECUTIVE OVERVIEW BANNER -->
+    <section aria-label="Executive Overview"
+      class="glass-slide-card animated-card shimmer-wave rounded-2xl p-6 sm:p-8 lg:p-10 border-2 border-orange-500/80 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <span
+          class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold uppercase tracking-wider text-orange-300">
+          <i class="fa-solid fa-compass text-orange-400"></i>
+          Executive Overview
+        </span>
+        <span class="text-xs sm:text-sm text-slate-300 bg-slate-800/80 border border-slate-700 px-3 py-1 rounded-full">
+          Olist E-Commerce Dataset · ~100k Orders
+        </span>
+      </div>
+
+      <h1 class="text-2xl font-bold text-white leading-snug sm:leading-tight tracking-tight">
+        &#9733;&#9733;&#9733; A practical walkthrough of building an end-to-end Medallion and Galaxy Schema pipeline on
+        Olist e-commerce data. </br> &#9733;&#9733;&#9733; How we resolve the trial Fabric account restriction and
+        achieved team collaboration with pipeline automation at zero cost.
+      </h1>
+    </section>
+
+    <!-- 3 CORE HIGHLIGHT CARDS (FULL PERIMETER BORDERS) -->
+    <section aria-label="Core Architecture Highlights" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+      <!-- Card 1: Sky Blue Perimeter Border -->
+      <article
+        class="glass-slide-card animated-card shimmer-wave rounded-xl p-5 sm:p-6 border-2 border-sky-500/80 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-3 mb-3.5">
+            <span
+              class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-300 flex items-center justify-center text-sm font-bold shrink-0">
+              <i class="fa-solid fa-layer-group"></i>
+            </span>
+            <h2 class="text-lg font-bold text-white">
+              1. Medallion &amp; Star Schema
+            </h2>
+          </div>
+          <ul class="space-y-2.5 text-sm text-slate-200 leading-relaxed list-disc pl-5 marker:text-sky-400">
+            <li>Ingested 9 raw Olist CSV tables into unmanaged <code
+                class="text-sky-200 bg-slate-900/80 px-1.5 py-0.5 rounded text-xs">Files/bronze/</code> storage.</li>
+            <li>Standardized types, keys, and handle null value before saved into <code
+                class="text-sky-200 bg-slate-900/80 px-1.5 py-0.5 rounded text-xs">dbo.silver_*</code> tables.</li>
+            <li>Structured <code class="text-sky-200 bg-slate-900/80 px-1.5 py-0.5 rounded text-xs">dbo.gold_*</code>
+              fact and dimension tables BI dax querying and analysis.</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- Card 2: Orange Perimeter Border -->
+      <article
+        class="glass-slide-card animated-card shimmer-wave rounded-xl p-5 sm:p-6 border-2 border-orange-500/80 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-3 mb-3.5">
+            <span
+              class="w-9 h-9 rounded-lg bg-orange-500/15 border border-orange-400/40 text-orange-300 flex items-center justify-center text-sm font-bold shrink-0">
+              <i class="fa-solid fa-sliders"></i>
+            </span>
+            <h2 class="text-lg font-bold text-white">
+              2. Entity &amp; Double Counting Fixes
+            </h2>
+          </div>
+          <ul class="space-y-2.5 text-sm text-slate-200 leading-relaxed list-disc pl-5 marker:text-orange-400">
+            <li>Used <code
+                class="text-orange-200 bg-slate-900/80 px-1.5 py-0.5 rounded text-xs">customer_unique_id</code> to
+              prevent repeated order id counts.</li>
+            <li>Compared pre-event median baselines to measure discount behavior accurately.</li>
+            <li>Pre-aggregated multi payments by split into order and order item fact table to avoid revenue inflation.
+            </li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- Card 3: Emerald Perimeter Border -->
+      <article
+        class="glass-slide-card animated-card shimmer-wave rounded-xl p-5 sm:p-6 border-2 border-emerald-500/80 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-3 mb-3.5">
+            <span
+              class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-sm font-bold shrink-0">
+              <i class="fa-solid fa-gears"></i>
+            </span>
+            <h2 class="text-lg font-bold text-white">
+              3. Zero-Cost CI/CD Automation
+            </h2>
+          </div>
+          <ul class="space-y-2.5 text-sm text-slate-200 leading-relaxed list-disc pl-5 marker:text-emerald-400">
+            <li>Developed cleaning&amp;validation logic and tested using PySpark in VS Code locally with thin Fabric
+              notebook.</li>
+            <li>Validated formatting and tests automatically on pull requests via GitHub Actions.</li>
+            <li>Update Fabric notebook via service principle and Power Automate webhooks to sync updated code into
+              Fabric at zero extra cost.</li>
+          </ul>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- KEY SKILLS DEMONSTRATED WITH INDIVIDUAL ANIMATED CARDS -->
+    <section aria-label="Key Skills Demonstrated"
+      class="glass-slide-card rounded-2xl p-5 sm:p-6 border border-slate-700/80">
+      <div
+        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-4 border-b border-slate-700/70">
+        <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2.5">
+          <i class="fa-solid fa-toolbox text-sky-300"></i>
+          Key Skills Demonstrated
+        </h2>
+        <span class="text-xs sm:text-sm text-slate-300">
+          Practical tooling across ingestion, modeling, CI/CD, and reporting
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
+
+        <!-- Fabric Card (Green Perimeter) -->
+        <div class="glass-slide-card animated-card shimmer-wave border-2 border-emerald-500/80 rounded-xl p-3.5">
+          <p class="text-sm font-bold text-white flex items-center gap-1.5">
+            <i class="fa-solid fa-cloud text-emerald-400 text-xs"></i> Microsoft Fabric
+          </p>
+          <ul class="mt-2 space-y-1 text-xs text-slate-300 list-disc pl-4 marker:text-emerald-400">
+            <li>Lakehouse &amp; OneLake</li>
+            <li>Notebooks and pipeline</li>
+          </ul>
+        </div>
+
+        <!-- PySpark Card (Sky Blue Perimeter) -->
+        <div class="glass-slide-card animated-card shimmer-wave border-2 border-sky-400/80 rounded-xl p-3.5">
+          <p class="text-sm font-bold text-white flex items-center gap-1.5">
+            <i class="fa-brands fa-python text-sky-400 text-xs"></i> PySpark &amp; Python
+          </p>
+          <ul class="mt-2 space-y-1 text-xs text-slate-300 list-disc pl-4 marker:text-sky-400">
+            <li>Data Cleaning &amp; Joins</li>
+            <li>Deduplication Logic</li>
+          </ul>
+        </div>
+
+        <!-- VS Code Card (Purple Perimeter) -->
+        <div class="glass-slide-card animated-card shimmer-wave border-2 border-purple-400/80 rounded-xl p-3.5">
+          <p class="text-sm font-bold text-white flex items-center gap-1.5">
+            <i class="fa-solid fa-code text-purple-400 text-xs"></i> VS Code &amp; Pytest
+          </p>
+          <ul class="mt-2 space-y-1 text-xs text-slate-300 list-disc pl-4 marker:text-purple-400">
+            <li>Local Dev Workflow</li>
+            <li>Unit &amp; Edge Tests</li>
+          </ul>
+        </div>
+
+        <!-- GitHub Actions Card (Indigo Perimeter) -->
+        <div class="glass-slide-card animated-card shimmer-wave border-2 border-indigo-400/80 rounded-xl p-3.5">
+          <p class="text-sm font-bold text-white flex items-center gap-1.5">
+            <i class="fa-brands fa-github text-indigo-400 text-xs"></i> GitHub Actions
+          </p>
+          <ul class="mt-2 space-y-1 text-xs text-slate-300 list-disc pl-4 marker:text-indigo-400">
+            <li>Automated CI Checks</li>
+            <li>Code Quality Gates</li>
+          </ul>
+        </div>
+
+        <!-- Power Automate Card (Blue Perimeter) -->
+        <div class="glass-slide-card animated-card shimmer-wave border-2 border-blue-500/80 rounded-xl p-3.5">
+          <p class="text-sm font-bold text-white flex items-center gap-1.5">
+            <i class="fa-solid fa-bolt text-blue-400 text-xs"></i> Orchestration
+          </p>
+          <ul class="mt-2 space-y-1 text-xs text-slate-300 list-disc pl-4 marker:text-blue-400">
+            <li>Pipeline Triggers</li>
+            <li>Power Automate</li>
+          </ul>
+        </div>
+
+        <!-- Power BI Card (Orange Perimeter) -->
+        <div class="glass-slide-card animated-card shimmer-wave border-2 border-orange-500/80 rounded-xl p-3.5">
+          <p class="text-sm font-bold text-white flex items-center gap-1.5">
+            <i class="fa-solid fa-chart-pie text-orange-400 text-xs"></i> Power BI
+          </p>
+          <ul class="mt-2 space-y-1 text-xs text-slate-300 list-disc pl-4 marker:text-orange-400">
+            <li>Galaxy Schema Reporting</li>
+            <li>Dashboard &amp; KPIs</li>
+          </ul>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PROJECT LINKS & ARTIFACTS (REPLACES DEDICATED PROOF HUB PAGE) -->
+    <section aria-label="Project Links" class="glass-slide-card rounded-2xl p-4 sm:p-5 border border-slate-700/80">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-2 text-sm font-bold text-white">
+          <i class="fa-solid fa-link text-orange-400"></i>
+          <span>Project Links &amp; Artifacts</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <a href="#"
+            class="px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-sky-300 border border-slate-700/80 inline-flex items-center gap-1.5 transition">
+            <i class="fa-brands fa-github"></i> GitHub Repo
+          </a>
+          <a href="#"
+            class="px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-emerald-300 border border-slate-700/80 inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-book-open"></i> ETL &amp; Fabric Notebooks
+          </a>
+          <a href="#"
+            class="px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-orange-300 border border-slate-700/80 inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-chart-column"></i> Power BI Dashboard
+          </a>
+          <a href="#"
+            class="px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-indigo-300 border border-slate-700/80 inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-file-powerpoint"></i> Presentation Deck
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer
+    class="max-w-7xl mx-auto w-full pt-4 mt-6 border-t border-slate-700/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-300 font-mono">
+    <span>Olist Data Engineering Case Study · Page 1 of 7</span>
+    <span>Group 2 · Error404</span>
+  </footer>
+
+</body>
+
+</html>

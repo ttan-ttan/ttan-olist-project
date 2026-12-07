@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olist Data Engineering Project — Analysis &amp; Visualization</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+  />
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-image:
+        linear-gradient(to bottom, rgba(11, 17, 32, 0.68), rgba(11, 17, 32, 0.82)),
+        url('background2.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    .glass-slide-card {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-slide-card:hover {
+      border-color: rgba(148, 163, 184, 0.42);
+    }
+
+    .hover-tile {
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .hover-tile:hover {
+      transform: translateY(-2px);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .wrap-safe,
+    pre,
+    code {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    @keyframes fadeStepIn {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-reveal {
+      animation: fadeStepIn 0.28s ease forwards;
+    }
+
+    .dax-pane { display: none; }
+    .dax-pane.active { display: block; animation: fadeStepIn 0.22s ease forwards; }
+
+    /* Floating Up / Down Box Stepper */
+    .box-stepper {
+      position: fixed;
+      right: 16px;
+      bottom: 24px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.65);
+    }
+
+    .box-stepper-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .box-stepper-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.7);
+      transform: scale(1.05);
+    }
+
+    .box-stepper-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .box-stepper-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      color: #cbd5e1;
+      padding: 1px 4px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
+
+  <!-- TOP NAV HEADER -->
+  <header class="max-w-7xl mx-auto w-full pb-4 mb-6 border-b border-slate-700/70">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <a
+        href="page_1_executive_summary.html"
+        class="flex items-center gap-3.5 group focus:outline-none focus:ring-2 focus:ring-orange-400 rounded-xl p-1 -ml-1 transition"
+        title="Return to Executive Summary"
+      >
+        <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-400/40 flex items-center justify-center text-orange-400 group-hover:bg-orange-500/25 transition shrink-0">
+          <i class="fa-solid fa-chart-column text-lg"></i>
+        </div>
+        <div>
+          <span class="block text-lg sm:text-xl font-bold text-white group-hover:text-orange-300 transition tracking-tight">
+            Olist Data Engineering Project
+          </span>
+          <span class="block text-xs sm:text-sm text-slate-300">
+            Analysis, Gold Model, DAX &amp; Power BI Visualization
+          </span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary Page Navigation" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <a href="page_1_executive_summary.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">1. Overview</a>
+        <a href="page_2_data_model.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">2. Data Model</a>
+        <a href="page_3_etl_process.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">3. ETL Process</a>
+        <a href="page_4_logging_qc.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">4. Logging &amp; QC</a>
+        <a href="page_5_cicd_pivot.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">5. CI/CD Pivot</a>
+        <a href="page_6_analysis_viz.html" aria-current="page" class="px-3 py-1.5 rounded-lg bg-orange-500 text-slate-950 font-semibold text-xs shadow-sm transition">6. Analysis &amp; Viz</a>
+        <a href="page_7_challenges_summary.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">7. Challenges &amp; Summary</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto w-full flex-1 space-y-6">
+
+    <!-- BOX 1: DE VISUALIZATION PHILOSOPHY & ANALYTICAL SCOPE -->
+    <section id="viz-philosophy" data-jump-box="DE Viz Philosophy" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-compass-drafting text-base"></i>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white">
+            Data Structure Chart Selection, Gold Model &amp; Power BI Layer
+          </h1>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-sky-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-calendar-day mr-1.5 text-sky-400"></i>24 Nov 2017 vs. ±4-Wk Baseline
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-sky-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-sky-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-chart-area text-sky-400"></i>
+            <span>Data Structure &rarr; Chart Type</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Match each chart to metric grain, time continuity, share, or spread rather than picking visuals for decoration.</li>
+            <li>Pair line/bar/share visuals with spread or association views so tail delays and rating shifts stay visible.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-emerald-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-emerald-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-cubes text-emerald-400"></i>
+            <span>Gold Layer &amp; DAX Grain</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Start from curated Gold fact/dimension tables and event calendar flags so window slicing stays consistent.</li>
+            <li>Write explicit DAX measures over defined grains using <code class="text-emerald-200">DIVIDE</code> and <code class="text-emerald-200">CALCULATE</code>.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-amber-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-amber-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-scale-balanced text-amber-400"></i>
+            <span>Scope &amp; Data Caveats</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Heavy effort went into pipeline automation and CI/CD, keeping chart checks focused on core thresholds.</li>
+            <li>Always note single Black Friday cycle coverage (2017) and customer review lag when interpreting results.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOX 2: CHART SELECTION & SLIDE EVIDENCE (4.jpg - 9.jpg — ENLARGED CHART SLOTS) -->
+    <section id="chart-evidence" data-jump-box="Chart Selection (4.jpg–9.jpg)" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-images text-base"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">
+            Chart Selection by Question &amp; Slide Visuals           </h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-slate-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-table-cells mr-1.5 text-sky-400"></i>6 Analytical Visuals
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+
+        <!-- 4.jpg -->
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-sky-400/40 p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between font-mono">
+              <span class="text-sky-300 font-bold text-sm">Daily Revenue</span>
+              <span class="text-slate-400">Time Line</span>
+            </div>
+            <div class="rounded-lg bg-slate-950/90 border border-slate-800 p-1 h-50 flex items-center justify-center">
+              <img src="4.jpg" alt="Daily revenue: event uplift versus baseline" loading="lazy" decoding="async" class="w-full h-full object-contain rounded" />
+            </div>
+            <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+              <li><strong>Chart choice:</strong> Time-series line/area with shaded Black Friday window vs. baseline.</li>
+              <li><strong>Finding:</strong> Spike above ~$150K on Black Friday vs. ~$25K baseline, then returns to normal.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 5.jpg -->
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-amber-400/40 p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between font-mono">
+              <span class="text-amber-300 font-bold text-sm">Period AOV</span>
+              <span class="text-slate-400">Bar Chart</span>
+            </div>
+            <div class="rounded-lg bg-slate-950/90 border border-slate-800 p-1 h-50 flex items-center justify-center">
+              <img src="5.jpg" alt="AOV change by period" loading="lazy" decoding="async" class="w-full h-full object-contain rounded" />
+            </div>
+            <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+              <li><strong>Chart choice:</strong> Horizontal bar chart comparing Baseline vs. Black Friday AOV.</li>
+              <li><strong>Finding:</strong> AOV dipped from $138.18 to $126.17—revenue lift came from volume, not bigger baskets.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 6.jpg -->
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-sky-400/40 p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between font-mono">
+              <span class="text-sky-300 font-bold text-sm">Category Mix</span>
+              <span class="text-slate-400">Share Bar</span>
+            </div>
+            <div class="rounded-lg bg-slate-950/90 border border-slate-800 p-1 h-50 flex items-center justify-center">
+              <img src="6.jpg" alt="Mix shift and price comparison" loading="lazy" decoding="async" class="w-full h-full object-contain rounded" />
+            </div>
+            <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+              <li><strong>Chart choice:</strong> Segmented share bar comparing category % across periods instead of pies.</li>
+              <li><strong>Finding:</strong> Bed/bath/table rose from 7% baseline to 12% share during Black Friday.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 7.jpg -->
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-emerald-400/40 p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between font-mono">
+              <span class="text-emerald-300 font-bold text-sm">Buyer Split</span>
+              <span class="text-slate-400">100% Stacked</span>
+            </div>
+            <div class="rounded-lg bg-slate-950/90 border border-slate-800 p-1 h-50 flex items-center justify-center">
+              <img src="7.jpg" alt="First-observed vs repeat buyers by period" loading="lazy" decoding="async" class="w-full h-full object-contain rounded" />
+            </div>
+            <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+              <li><strong>Chart choice:</strong> 100% stacked column showing first-observed vs. repeat buyer share.</li>
+              <li><strong>Finding:</strong> Over 95%+ of event buyers are first-observed in the dataset, with minimal repeat share.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 8.jpg -->
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-rose-400/40 p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between font-mono">
+              <span class="text-rose-300 font-bold text-sm">Delivery Delay</span>
+              <span class="text-slate-400">Combo Chart</span>
+            </div>
+            <div class="rounded-lg bg-slate-950/90 border border-slate-800 p-1 h-50 flex items-center justify-center">
+              <img src="8.jpg" alt="Delivery-delay comparison" loading="lazy" decoding="async" class="w-full h-full object-contain rounded" />
+            </div>
+            <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+              <li><strong>Chart choice:</strong> Order-load bars paired with delay trend (pair with tail/spread views for outliers).</li>
+              <li><strong>Finding:</strong> Peak order volume strains fulfillment and increases delivery delay pressure.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 9.jpg -->
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-amber-400/40 p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between font-mono">
+              <span class="text-amber-300 font-bold text-sm">Review Score</span>
+              <span class="text-slate-400">Trend View</span>
+            </div>
+            <div class="rounded-lg bg-slate-950/90 border border-slate-800 p-1 h-50 flex items-center justify-center">
+              <img src="9.jpg" alt="Review score trend and delay association" loading="lazy" decoding="async" class="w-full h-full object-contain rounded" />
+            </div>
+            <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+              <li><strong>Chart choice:</strong> Review score trend over time (pair with scatter/binned views for direct correlation).</li>
+              <li><strong>Finding:</strong> Ratings dip toward ~3.7★ around the event vs. ~4.2★ baseline as delays build.</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- BOX 3: SIDE-BY-SIDE BUILD STEPS (WITH UI SNAPSHOTS) & DAX MEASURES -->
+    <section id="pbi-build-dax" data-jump-box="Build Steps & DAX" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-sliders text-base"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">
+            5-Step Power BI Build Order (UI Snapshots) &amp; DAX Layer
+          </h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-emerald-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-layer-group mr-1.5 text-emerald-400"></i>Click Step 1–5
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs items-stretch">
+        <!-- Left 5 Cols: 5 Build Steps -->
+        <div class="lg:col-span-5 space-y-2">
+          <button type="button" onclick="pickStep(0)" id="pbi-step-0" class="w-full text-left hover-tile rounded-xl bg-slate-900/95 border border-sky-400/70 p-3 space-y-1 cursor-pointer">
+            <div class="flex items-center justify-between font-mono font-bold text-sky-300">
+              <span>1. Gold Layer &amp; Model Connection</span>
+              <span class="text-[11px] text-slate-400">OneLake</span>
+            </div>
+            <p class="text-slate-300">Load curated Gold facts, dimensions &amp; event calendar flags first.</p>
+          </button>
+
+          <button type="button" onclick="pickStep(1)" id="pbi-step-1" class="w-full text-left hover-tile rounded-xl bg-slate-900/80 border border-slate-700/80 p-3 space-y-1 cursor-pointer">
+            <div class="flex items-center justify-between font-mono font-bold text-slate-200">
+              <span>2. Model View &amp; Date Table</span>
+              <span class="text-[11px] text-slate-400">1:* Single</span>
+            </div>
+            <p class="text-slate-400">Set single-direction dimension-to-fact links and mark the date table.</p>
+          </button>
+
+          <button type="button" onclick="pickStep(2)" id="pbi-step-2" class="w-full text-left hover-tile rounded-xl bg-slate-900/80 border border-slate-700/80 p-3 space-y-1 cursor-pointer">
+            <div class="flex items-center justify-between font-mono font-bold text-slate-200">
+              <span>3. Explicit DAX Measures</span>
+              <span class="text-[11px] text-slate-400">CALCULATE</span>
+            </div>
+            <p class="text-slate-400">Write base sums, ratios, and event vs. baseline window measures.</p>
+          </button>
+
+          <button type="button" onclick="pickStep(3)" id="pbi-step-3" class="w-full text-left hover-tile rounded-xl bg-slate-900/80 border border-slate-700/80 p-3 space-y-1 cursor-pointer">
+            <div class="flex items-center justify-between font-mono font-bold text-slate-200">
+              <span>4. Slicers, Interactions &amp; Caveats</span>
+              <span class="text-[11px] text-slate-400">Filters</span>
+            </div>
+            <p class="text-slate-400">Align window, category &amp; buyer slicers and display data caveats.</p>
+          </button>
+
+          <button type="button" onclick="pickStep(4)" id="pbi-step-4" class="w-full text-left hover-tile rounded-xl bg-slate-900/80 border border-slate-700/80 p-3 space-y-1 cursor-pointer">
+            <div class="flex items-center justify-between font-mono font-bold text-slate-200">
+              <span>5. Final Report Storyline</span>
+              <span class="text-[11px] text-slate-400">Full View Below</span>
+            </div>
+            <p class="text-slate-400">Arrange KPI cards, sales/price/mix, and buyer/delivery/review views.</p>
+          </button>
+        </div>
+
+        <!-- Right 7 Cols: Step UI Preview + DAX Tabs Stacked Cleanly -->
+        <div class="lg:col-span-7 flex flex-col justify-between gap-4">
+          <div class="hover-tile rounded-xl bg-slate-900/80 border border-sky-400/40 p-4 space-y-3 step-reveal">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="pbi-active-title" class="font-mono font-bold text-sky-300 text-sm">Step 1 · Gold Layer &amp; Model Connection</span>
+              <span id="pbi-active-feature" class="px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-emerald-300 font-mono text-[11px]">
+                Feature: OneLake / Semantic Model
+              </span>
+            </div>
+
+            <div id="pbi-active-snapshot" class="rounded-lg bg-slate-950/90 border border-slate-800 p-3"></div>
+
+            <ul id="pbi-active-bullets" class="space-y-1 list-disc pl-4 text-slate-300 leading-relaxed"></ul>
+          </div>
+
+          <div class="hover-tile rounded-xl bg-slate-900/80 border border-emerald-400/40 p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono font-bold text-emerald-300 text-xs">DAX Measures (Gold Table Grain)</span>
+              <div class="flex gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 font-mono text-[11px]">
+                <button type="button" onclick="openDaxTab('dax-1')" id="dax-btn-1" class="px-2 py-0.5 rounded bg-orange-500 text-slate-950 font-semibold cursor-pointer">Base &amp; AOV</button>
+                <button type="button" onclick="openDaxTab('dax-2')" id="dax-btn-2" class="px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer">BF Window</button>
+                <button type="button" onclick="openDaxTab('dax-3')" id="dax-btn-3" class="px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer">Delay &amp; Score</button>
+              </div>
+            </div>
+
+            <div id="dax-1" class="dax-pane active">
+              <pre class="rounded-lg bg-slate-950/90 border border-slate-800 p-3 text-xs font-mono text-slate-200"><code>Gross Item Sales = SUM ( fact_order_items[price] )
+Total Orders = DISTINCTCOUNT ( fact_orders[order_id] )
+Average Order Value = DIVIDE ( [Gross Item Sales], [Total Orders] )</code></pre>
+            </div>
+
+            <div id="dax-2" class="dax-pane">
+              <pre class="rounded-lg bg-slate-950/90 border border-slate-800 p-3 text-xs font-mono text-slate-200"><code>BF Sales = CALCULATE ( [Gross Item Sales], dim_event_calendar[is_event_period] = TRUE() )
+Baseline Sales = CALCULATE ( [Gross Item Sales], dim_event_calendar[is_event_period] = FALSE() )
+Sales Uplift % = VAR B = [Baseline Sales] RETURN DIVIDE ( [BF Sales] - B, B )</code></pre>
+            </div>
+
+            <div id="dax-3" class="dax-pane">
+              <pre class="rounded-lg bg-slate-950/90 border border-slate-800 p-3 text-xs font-mono text-slate-200"><code>Avg Delivery Delay Days = AVERAGE ( fact_orders[delivery_delay_days] )
+Avg Review Score = AVERAGE ( fact_reviews[review_score] )
+Uplift Check = IF ( [Sales Uplift %] &gt;= 0.10, "Meets &gt;=10% Check", "Below 10% Check" )</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOX 4: STANDALONE MAX-WIDTH FINAL POWER BI REPORT (3_report_only.jpg / 3.jpg) -->
+    <section id="powerbi-report-overview" data-jump-box="Standalone Power BI Report" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-desktop text-base"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">
+            Final Power BI Report (Standalone Full-Width View)
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="toggleReportCrop()" id="crop-toggle-btn" class="px-3 py-1.5 rounded-lg bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border border-orange-400/45 text-xs font-mono transition cursor-pointer">
+            <i class="fa-solid fa-crop-simple mr-1.5"></i><span id="crop-toggle-label">Showing: Cropped Report</span>
+          </button>
+          <button type="button" onclick="toggleWindowCompare()" class="px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-amber-300 border border-amber-400/40 text-xs font-mono transition cursor-pointer">
+            <i class="fa-solid fa-arrows-rotate mr-1.5"></i><span id="window-toggle-label">Lens: Black Friday vs. Baseline</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full-Width Standalone Report Image Container -->
+      <div class="hover-tile rounded-xl bg-slate-950/90 border border-sky-400/40 p-3 sm:p-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate-300">
+          <span id="report-source-caption" class="text-sky-300 font-semibold">Power BI Report Canvas (Max Readability)</span>
+          <span>KPIs + Sales/AOV/Price/Mix + Shared Filters</span>
+        </div>
+        <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-1.5 flex items-center justify-center">
+          <img
+            id="standalone-report-img"
+            src="3_report_only.jpg"
+            alt="Power BI report dashboard view"
+            class="w-full h-auto max-h-[800px] object-contain rounded"
+          />
+        </div>
+      </div>
+
+      <!-- Below-Image Aligned 4-Card KPI Strip + Storyline Takeaways -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+        <div class="lg:col-span-6 grid grid-cols-2 gap-2.5">
+          <div class="hover-tile rounded-xl bg-slate-900/80 border border-sky-400/40 p-3.5">
+            <div class="font-mono text-[11px] text-slate-400">Daily Revenue</div>
+            <div id="cmp-rev" class="font-mono font-bold text-sm text-sky-300 mt-0.5">&gt;$150K Peak</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">vs. ~$25K daily baseline</div>
+          </div>
+          <div class="hover-tile rounded-xl bg-slate-900/80 border border-amber-400/40 p-3.5">
+            <div class="font-mono text-[11px] text-slate-400">Avg Order Value</div>
+            <div id="cmp-aov" class="font-mono font-bold text-sm text-amber-300 mt-0.5">$126.17 vs $138.18</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Below &ge;10% uplift rule</div>
+          </div>
+          <div class="hover-tile rounded-xl bg-slate-900/80 border border-rose-400/40 p-3.5">
+            <div class="font-mono text-[11px] text-slate-400">Delivery Load</div>
+            <div id="cmp-delay" class="font-mono font-bold text-sm text-rose-300 mt-0.5">Surge Strain</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Order peak pressure</div>
+          </div>
+          <div class="hover-tile rounded-xl bg-slate-900/80 border border-emerald-400/40 p-3.5">
+            <div class="font-mono text-[11px] text-slate-400">Review Rating</div>
+            <div id="cmp-revw" class="font-mono font-bold text-sm text-emerald-300 mt-0.5">~3.7★ vs ~4.2★</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Dips after delivery lag</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 hover-tile rounded-xl bg-slate-900/80 border border-slate-700/80 p-4 space-y-2">
+          <div class="font-mono font-bold text-sky-300 text-sm">Report Storyline &amp; Decision Takeaways</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li><strong>KPI cards &amp; shared slicers:</strong> Orders, gross sales, AOV, price check, and review score filtered across window, category, and buyer type.</li>
+            <li><strong>Sales &amp; mix first:</strong> Shows the Black Friday spike, lower AOV, and category share shifts (e.g., bed/bath/table at 12%).</li>
+            <li><strong>Buyers, delivery &amp; reviews:</strong> Highlights &gt;95% first-observed buyers plus fulfillment strain and lower review scores.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING UP / DOWN BOX STEPPER -->
+  <div class="box-stepper" role="group" aria-label="Jump between boxes">
+    <button type="button" id="btn-box-up" class="box-stepper-btn" onclick="jumpBox(-1)" title="Previous box" aria-label="Previous box">
+      <i class="fa-solid fa-chevron-up text-xs"></i>
+    </button>
+    <span id="box-stepper-counter" class="box-stepper-label" title="Current box">1/4</span>
+    <button type="button" id="btn-box-down" class="box-stepper-btn" onclick="jumpBox(1)" title="Next box" aria-label="Next box">
+      <i class="fa-solid fa-chevron-down text-xs"></i>
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="max-w-7xl mx-auto w-full pt-4 mt-6 border-t border-slate-700/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-300 font-mono">
+    <span>Olist Data Engineering Case Study · Page 6 of 7</span>
+    <span>Group 2 · Error404</span>
+  </footer>
+
+  <script>
+    /* Floating Up / Down Box Stepper */
+    (function () {
+      const jumpBoxes = Array.from(document.querySelectorAll("[data-jump-box]"));
+      let activeBoxIndex = 0;
+
+      function updateStepperUI() {
+        const counterEl = document.getElementById("box-stepper-counter");
+        const upBtn = document.getElementById("btn-box-up");
+        const downBtn = document.getElementById("btn-box-down");
+        if (!jumpBoxes.length) return;
+        if (counterEl) {
+          counterEl.textContent = `${activeBoxIndex + 1}/${jumpBoxes.length}`;
+          counterEl.title = jumpBoxes[activeBoxIndex].getAttribute("data-jump-box") || "";
+        }
+        if (upBtn) upBtn.disabled = activeBoxIndex <= 0;
+        if (downBtn) downBtn.disabled = activeBoxIndex >= jumpBoxes.length - 1;
+      }
+
+      function syncActiveBoxFromScroll() {
+        if (!jumpBoxes.length) return;
+        const scrollPos = window.scrollY + 140;
+        let currentIdx = 0;
+        jumpBoxes.forEach((box, idx) => {
+          if (box.offsetTop <= scrollPos) currentIdx = idx;
+        });
+        activeBoxIndex = currentIdx;
+        updateStepperUI();
+      }
+
+      window.jumpBox = function (delta) {
+        if (!jumpBoxes.length) return;
+        const nextIdx = Math.min(Math.max(activeBoxIndex + delta, 0), jumpBoxes.length - 1);
+        activeBoxIndex = nextIdx;
+        updateStepperUI();
+        jumpBoxes[nextIdx].scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+
+      window.addEventListener("scroll", syncActiveBoxFromScroll, { passive: true });
+      updateStepperUI();
+    })();
+
+    /* Power BI Step Snapshots */
+    const STEP_DETAILS = [
+      {
+        title: "Step 1 · Gold Layer & Model Connection",
+        feature: "Feature: OneLake / Semantic Model",
+        snapshot: `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-[11px]">
+            <div class="rounded bg-slate-900 border border-sky-400/35 p-2.5">
+              <div class="text-sky-300 font-bold">Gold Fact Tables</div>
+              <div class="text-slate-300 mt-1">fact_orders · fact_order_items · fact_payments · fact_reviews</div>
+            </div>
+            <div class="rounded bg-slate-900 border border-emerald-400/35 p-2.5">
+              <div class="text-emerald-300 font-bold">Dimensions &amp; Event Calendar</div>
+              <div class="text-slate-300 mt-1">dim_event_calendar · products · customers · sellers</div>
+            </div>
+          </div>
+        `,
+        bullets: [
+          "Connect Power BI to clean Gold tables rather than raw CSVs or unjoined staging tables.",
+          "Keep event flags and grain keys explicit before adding visuals."
+        ]
+      },
+      {
+        title: "Step 2 · Model View & Date Table",
+        feature: "Feature: Model View & Mark as Date Table",
+        snapshot: `
+          <div class="rounded bg-slate-900 border border-slate-800 p-2.5 font-mono text-[11px] space-y-1.5">
+            <div class="text-amber-300 font-bold">Single-Direction 1 &rarr; * Relationships</div>
+            <div class="text-slate-300">dim_event_calendar (1) &rarr; fact_orders (*) &rarr; fact_order_items (*)</div>
+            <div class="text-slate-400">Mark calendar table as Date Table for clean window slicing.</div>
+          </div>
+        `,
+        bullets: [
+          "Keep cross-filtering single-direction from dimensions to facts to avoid filter loops.",
+          "Respect table grain so item rows do not double-count order volume."
+        ]
+      },
+      {
+        title: "Step 3 · Explicit DAX Measures",
+        feature: "Feature: Measures Table & CALCULATE",
+        snapshot: `
+          <div class="rounded bg-slate-900 border border-slate-800 p-2.5 font-mono text-[11px] space-y-1">
+            <div class="text-emerald-300">Base: Gross Item Sales · Total Orders · Average Order Value</div>
+            <div class="text-sky-300">Context: CALCULATE([Gross Item Sales], dim_event_calendar[is_event_period] = TRUE())</div>
+          </div>
+        `,
+        bullets: [
+          "Prefer explicit measures over calculated columns so filter context stays dynamic.",
+          "Use DIVIDE to handle zero-denominator slices cleanly."
+        ]
+      },
+      {
+        title: "Step 4 · Slicers, Interactions & Caveats",
+        feature: "Feature: Shared Slicers & Edit Interactions",
+        snapshot: `
+          <div class="flex flex-wrap gap-2 font-mono text-[11px]">
+            <span class="px-2.5 py-1 rounded bg-slate-900 border border-orange-400/40 text-orange-300">Slicer: Event vs. Baseline</span>
+            <span class="px-2.5 py-1 rounded bg-slate-900 border border-sky-400/40 text-sky-300">Slicer: Category</span>
+            <span class="px-2.5 py-1 rounded bg-slate-900 border border-emerald-400/40 text-emerald-300">Slicer: Buyer Type</span>
+            <span class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300">Caveat: 1 BF Cycle + Lag</span>
+          </div>
+        `,
+        bullets: [
+          "Keep event window, category, and buyer slicers consistent across report visuals.",
+          "Surface single Black Friday coverage and review lag so users read limits accurately."
+        ]
+      },
+      {
+        title: "Step 5 · Final Report Storyline",
+        feature: "Feature: Full-Width Canvas Below",
+        snapshot: `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded bg-slate-900 border border-slate-800 p-3 font-mono text-[11px]">
+            <div class="text-slate-300">
+              Top KPIs &rarr; Sales, AOV &amp; Category Mix &rarr; Buyers, Delivery &amp; Reviews
+            </div>
+            <a href="#powerbi-report-overview" class="px-2.5 py-1 rounded bg-orange-500 text-slate-950 font-semibold hover:bg-orange-400 transition w-fit">
+              Jump to Full Report &darr;
+            </a>
+          </div>
+        `,
+        bullets: [
+          "Rendered full-width in the standalone section below so chart labels and percentages remain legible.",
+          "Toggle between the cropped report canvas (3_report_only.jpg) and full slide (3.jpg) anytime."
+        ]
+      }
+    ];
+
+    function pickStep(idx) {
+      const d = STEP_DETAILS[idx];
+      if (!d) return;
+      document.getElementById("pbi-active-title").textContent = d.title;
+      document.getElementById("pbi-active-feature").textContent = d.feature;
+      document.getElementById("pbi-active-snapshot").innerHTML = d.snapshot;
+      document.getElementById("pbi-active-bullets").innerHTML = d.bullets.map(b => `<li>${b}</li>`).join("");
+
+      for (let i = 0; i < STEP_DETAILS.length; i++) {
+        const btn = document.getElementById(`pbi-step-${i}`);
+        const titleEl = btn.querySelector("div > span:first-child");
+        const descEl = btn.querySelector("p");
+        if (i === idx) {
+          btn.className = "w-full text-left hover-tile rounded-xl bg-slate-900/95 border border-sky-400/70 p-3 space-y-1 cursor-pointer";
+          titleEl.className = "flex items-center justify-between font-mono font-bold text-sky-300";
+          descEl.className = "text-slate-300";
+        } else {
+          btn.className = "w-full text-left hover-tile rounded-xl bg-slate-900/80 border border-slate-700/80 p-3 space-y-1 cursor-pointer";
+          titleEl.className = "flex items-center justify-between font-mono font-bold text-slate-200";
+          descEl.className = "text-slate-400";
+        }
+      }
+    }
+
+    function openDaxTab(paneId) {
+      document.querySelectorAll(".dax-pane").forEach(p => p.classList.remove("active"));
+      document.getElementById(paneId).classList.add("active");
+
+      ["dax-1", "dax-2", "dax-3"].forEach((id, idx) => {
+        const btn = document.getElementById(`dax-btn-${idx + 1}`);
+        btn.className = id === paneId
+          ? "px-2 py-0.5 rounded bg-orange-500 text-slate-950 font-semibold cursor-pointer"
+          : "px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer";
+      });
+    }
+
+    let useCroppedReport = true;
+    function toggleReportCrop() {
+      useCroppedReport = !useCroppedReport;
+      const img = document.getElementById("standalone-report-img");
+      const label = document.getElementById("crop-toggle-label");
+      const caption = document.getElementById("report-source-caption");
+
+      if (useCroppedReport) {
+        img.src = "3_report_only.jpg";
+        label.textContent = "Showing: Cropped Report (3_report_only.jpg)";
+        caption.textContent = "3_report_only.jpg · Cropped Power BI Report Canvas (Max Readability)";
+      } else {
+        img.src = "3.jpg";
+        label.textContent = "Showing: Full Slide (3.jpg)";
+        caption.textContent = "3.jpg · Uncropped Deck Slide With Summary Callouts";
+      }
+    }
+
+    let isBfView = true;
+    function toggleWindowCompare() {
+      isBfView = !isBfView;
+      document.getElementById("window-toggle-label").textContent = isBfView
+        ? "Lens: Black Friday vs. Baseline"
+        : "Lens: Baseline Reference";
+      document.getElementById("cmp-rev").textContent = isBfView ? ">$150K Peak" : "~$25K / Day";
+      document.getElementById("cmp-aov").textContent = isBfView ? "$126.17 vs $138.18" : "$138.18 Avg";
+      document.getElementById("cmp-delay").textContent = isBfView ? "Surge Strain" : "Normal Pace";
+      document.getElementById("cmp-revw").textContent = isBfView ? "~3.7★ vs ~4.2★" : "~4.2★ Baseline";
+    }
+
+    pickStep(0);
+  </script>
+</body>
+</html>

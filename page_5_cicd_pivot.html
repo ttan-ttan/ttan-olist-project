@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olist Data Engineering Project — CI/CD Pivot &amp; Trial Constraints</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+  />
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-image:
+        linear-gradient(to bottom, rgba(11, 17, 32, 0.68), rgba(11, 17, 32, 0.82)),
+        url('background2.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    .glass-slide-card {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-slide-card:hover {
+      border-color: rgba(148, 163, 184, 0.42);
+    }
+
+    .hover-tile {
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .hover-tile:hover {
+      transform: translateY(-2px);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .wrap-safe,
+    pre,
+    code {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    @keyframes swipeInStep {
+      0% {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes alertPulse {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    @keyframes bulbGlow {
+      0%, 100% { filter: drop-shadow(0 0 0 rgba(253, 224, 71, 0)); }
+      50% { filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.75)); }
+    }
+
+    .story-card-enter {
+      animation: swipeInStep 0.35s ease forwards;
+    }
+
+    .alert-shake {
+      animation: alertPulse 0.38s ease-in-out;
+    }
+
+    .bulb-glow {
+      animation: bulbGlow 1.8s ease-in-out infinite;
+    }
+
+    /* Clear Active vs Dimmed Step Card Contrast */
+    .step-active-card {
+      opacity: 1 !important;
+      border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
+      background: rgba(15, 23, 42, 0.96) !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18), 0 14px 30px rgba(2, 6, 23, 0.68);
+      transform: scale(1);
+      transition: opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .step-dimmed-card {
+      opacity: 0.36 !important;
+      border: 1px solid rgba(51, 65, 85, 0.55) !important;
+      background: rgba(15, 23, 42, 0.52) !important;
+      box-shadow: none;
+      transition: opacity 0.35s ease, background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .step-dimmed-card:hover {
+      opacity: 0.78 !important;
+    }
+
+    /* Show-All Distinct Step Accents */
+    .all-step-emerald {
+      border-left: 3px solid #10b981 !important;
+      border-color: rgba(16, 185, 129, 0.38);
+      background: rgba(15, 23, 42, 0.86);
+    }
+
+    .all-step-rose {
+      border-left: 3px solid #f43f5e !important;
+      border-color: rgba(244, 63, 94, 0.38);
+      background: rgba(15, 23, 42, 0.86);
+    }
+
+    .all-step-amber {
+      border-left: 3px solid #f59e0b !important;
+      border-color: rgba(245, 158, 11, 0.38);
+      background: rgba(15, 23, 42, 0.86);
+    }
+
+    .all-step-sky {
+      border-left: 3px solid #38bdf8 !important;
+      border-color: rgba(56, 189, 248, 0.38);
+      background: rgba(15, 23, 42, 0.86);
+    }
+
+    /* Beat States: Dimmed Before Lit -> Lit One by One */
+    .beat-pending {
+      background: rgba(15, 23, 42, 0.45);
+      border-color: rgba(51, 65, 85, 0.45);
+      color: rgba(148, 163, 184, 0.45);
+      opacity: 0.45;
+      transition: all 0.25s ease;
+    }
+
+    .beat-active-working {
+      background: rgba(6, 78, 59, 0.42);
+      border-color: rgba(16, 185, 129, 0.75);
+      color: #d1fae5;
+      opacity: 1;
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.2);
+      transition: all 0.25s ease;
+    }
+
+    .beat-active-alert {
+      background: rgba(127, 29, 29, 0.46);
+      border-color: rgba(248, 113, 113, 0.8);
+      color: #fecaca;
+      opacity: 1;
+      box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.22);
+      transition: all 0.25s ease;
+    }
+
+    .beat-active-bulb {
+      background: rgba(113, 63, 18, 0.42);
+      border-color: rgba(250, 204, 21, 0.75);
+      color: #fef08a;
+      opacity: 1;
+      box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.2);
+      transition: all 0.25s ease;
+    }
+
+    .beat-active-info {
+      background: rgba(30, 41, 59, 0.85);
+      border-color: rgba(148, 163, 184, 0.48);
+      color: #e2e8f0;
+      opacity: 1;
+      transition: all 0.25s ease;
+    }
+
+    .typing-cursor::after {
+      content: '|';
+      color: #38bdf8;
+      font-weight: bold;
+      margin-left: 2px;
+      animation: blinkCursor 0.75s step-start infinite;
+    }
+
+    @keyframes blinkCursor {
+      50% { opacity: 0; }
+    }
+
+    /* Floating Up / Down Box Stepper */
+    .box-stepper {
+      position: fixed;
+      right: 16px;
+      bottom: 24px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.65);
+    }
+
+    .box-stepper-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .box-stepper-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.7);
+      transform: scale(1.05);
+    }
+
+    .box-stepper-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .box-stepper-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      color: #cbd5e1;
+      padding: 1px 4px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
+
+  <!-- TOP NAV HEADER -->
+  <header class="max-w-7xl mx-auto w-full pb-4 mb-6 border-b border-slate-700/70">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <a
+        href="page_1_executive_summary.html"
+        class="flex items-center gap-3.5 group focus:outline-none focus:ring-2 focus:ring-orange-400 rounded-xl p-1 -ml-1 transition"
+        title="Return to Executive Summary"
+      >
+        <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-400/40 flex items-center justify-center text-orange-400 group-hover:bg-orange-500/25 transition shrink-0">
+          <i class="fa-solid fa-code-branch text-lg"></i>
+        </div>
+        <div>
+          <span class="block text-lg sm:text-xl font-bold text-white group-hover:text-orange-300 transition tracking-tight">
+            Olist Data Engineering Project
+          </span>
+          <span class="block text-xs sm:text-sm text-slate-300">
+            CI/CD Pivot, Trial Constraints &amp; Automation
+          </span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary Page Navigation" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <a href="page_1_executive_summary.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">1. Overview</a>
+        <a href="page_2_data_model.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">2. Data Model</a>
+        <a href="page_3_etl_process.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">3. ETL Process</a>
+        <a href="page_4_logging_qc.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">4. Logging &amp; QC</a>
+        <a href="page_5_cicd_pivot.html" aria-current="page" class="px-3 py-1.5 rounded-lg bg-orange-500 text-slate-950 font-semibold text-xs shadow-sm transition">5. CI/CD Pivot</a>
+        <a href="page_6_analysis_viz.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">6. Analysis &amp; Viz</a>
+        <a href="page_7_challenges_summary.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">7. Challenges &amp; Summary</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto w-full flex-1 space-y-6">
+
+    <!-- BOX 1: STORY SIMULATOR -->
+    <section id="story-simulator" data-jump-box="Story Simulator" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-play-circle text-base"></i>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white">
+            Olist Fabric CI/CD Journey
+          </h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-play-story" onclick="togglePlayPause()" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer">
+            <i id="play-icon" class="fa-solid fa-play"></i> <span id="play-btn-text">Play</span>
+          </button>
+          <button type="button" id="btn-show-all" onclick="showAllStorySteps()" class="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-list-check"></i> Show All
+          </button>
+          <button type="button" id="btn-reset-story" onclick="resetStoryToStepOne()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-xs flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </button>
+          <div class="flex items-center gap-1 rounded-lg bg-slate-900/90 border border-slate-700 px-2 py-1 text-xs font-mono text-slate-300">
+            <i class="fa-solid fa-gauge-high text-sky-400 mr-0.5"></i>
+            <button type="button" onclick="setSpeed(1)" id="spd-1" class="px-1 text-amber-300 font-bold cursor-pointer">1x</button>
+            <button type="button" onclick="setSpeed(1.8)" id="spd-15" class="px-1 hover:text-amber-300 cursor-pointer">1.8x</button>
+            <button type="button" onclick="setSpeed(3)" id="spd-2" class="px-1 hover:text-amber-300 cursor-pointer">3x</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs font-mono text-slate-300 px-1">
+        <span id="story-progress-label">Showing Step 1 of 10</span>
+        <span id="sim-badge" class="px-2.5 py-0.5 rounded-full bg-slate-900/90 border border-slate-700 text-sky-300">READY</span>
+      </div>
+
+      <!-- DYNAMIC ANIMATED STEP CONTAINER -->
+      <div id="animated-story-container" class="space-y-3 text-xs"></div>
+
+      <!-- LIVE CONSOLE -->
+      <div id="story-event-log-box" class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 font-mono text-xs hover-tile">
+        <div class="flex items-center justify-between text-slate-300 pb-1.5 mb-1.5 border-b border-slate-800">
+          <span><i class="fa-solid fa-terminal mr-1.5 text-sky-400"></i>Story Event Log</span>
+          <span id="log-count-label" class="text-slate-400">1 event</span>
+        </div>
+        <div id="sim-log" class="space-y-1 text-[11px] text-slate-300 max-h-32 overflow-y-auto"></div>
+      </div>
+    </section>
+
+    <!-- BOX 2: 3 CONTEXT CARDS + STACKED DIAGRAMS (1.jpg ABOVE 2.jpg) -->
+    <section id="core-context" data-jump-box="Core Context & Diagrams" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-layer-group text-base"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">
+            Compute Wall, Local Testing &amp; Trial Tenant Constraints
+          </h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-slate-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-microchip mr-1.5 text-sky-400"></i>~4 Cores · Local First
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-amber-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-amber-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-server text-amber-400"></i>
+            <span>Medallion + 4-Core Wall</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Olist Bronze &rarr; Silver &rarr; Gold Lakehouse &amp; Star Schema in Microsoft Fabric.</li>
+            <li>Trial Spark compute is capped (~4 cores), so 1 notebook runs while others wait.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-sky-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-sky-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-code text-sky-400"></i>
+            <span>VS Code + <code class="text-sky-200">pytest</code> Locally</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>All team members write and test <code class="text-sky-200">cleaning_*.py</code> &amp; <code class="text-sky-200">validation_*.py</code> locally in VS Code.</li>
+            <li>Catch bugs early with <code class="text-sky-200">pytest</code> before touching Spark compute or pushing to GitHub.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-rose-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-rose-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved text-rose-400"></i>
+            <span>Why Microsoft Restricts Trial Tenants</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li><strong>Business &amp; cost sense:</strong> Free/trial capacity caps shared resources to prevent abuse.</li>
+            <li><strong>Security &amp; governance:</strong> Git workspace toggles and broad tenant/API permissions require admin/Entra controls.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- TWO DIAGRAM SLOTS STACKED UP AND DOWN (1.jpg ABOVE 2.jpg) -->
+      <div class="space-y-4 pt-1">
+        <div class="hover-tile rounded-xl bg-slate-950/85 border border-slate-700/80 p-3">
+          <img
+            src="1.jpg"
+            alt="1.jpg"
+            class="w-full h-auto object-contain max-h-[420px] mx-auto block rounded-lg"
+          />
+        </div>
+        <div class="hover-tile rounded-xl bg-slate-950/85 border border-slate-700/80 p-3">
+          <img
+            src="2.jpg"
+            alt="2.jpg"
+            class="w-full h-auto object-contain max-h-[420px] mx-auto block rounded-lg"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- BOX 3: STEP-BY-STEP WORKFLOW ATTEMPTS -->
+    <section id="workflow-attempts" data-jump-box="Try Each Plug" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-diagram-project text-base"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">
+            Step-by-Step Workflow Attempts Under Trial Tenancy
+          </h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-amber-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-plug mr-1.5 text-amber-400"></i>Try Each Plug
+        </span>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        When native Fabric Git integration was blocked under free tenancy, instead of switching tools or buying a subscription, we used <strong>Approach 2 and Approach 3</strong> (Service Principal timestamp notebook push + Fabric notebook downloading <code class="text-sky-300">src/</code> from GitHub) and kept <strong>Approach 4 (Power Automate)</strong> as <strong>backup</strong>.
+      </p>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/85 hover-tile">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-900/95 text-slate-300 font-mono border-b border-slate-800">
+              <th class="p-3"><i class="fa-solid fa-list-ol mr-1.5 text-sky-400"></i>Project Approach</th>
+              <th class="p-3"><i class="fa-solid fa-traffic-light mr-1.5 text-sky-400"></i>Status</th>
+              <th class="p-3"><i class="fa-solid fa-thumbs-up mr-1.5 text-emerald-400"></i>Pros</th>
+              <th class="p-3"><i class="fa-solid fa-thumbs-down mr-1.5 text-rose-400"></i>Cons</th>
+              <th class="p-3"><i class="fa-solid fa-square-check mr-1.5 text-amber-400"></i>Output / What Happened</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80 text-slate-200">
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="p-3 font-semibold text-white">1. Fabric Git Integration<br><span class="text-[11px] text-slate-400 font-normal">Intended two-way sync</span></td>
+              <td class="p-3 font-mono text-rose-400"><i class="fa-solid fa-circle-xmark mr-1"></i>Not working</td>
+              <td class="p-3 text-slate-300">Fabric pull git repo to workspace &rarr; Notebook updated &rarr; CI/CD run pytest &rarr; Pipeline executed.</td>
+              <td class="p-3 text-slate-300">&times; Workspace is not a Git-enabled workspace type (trial tenant).<br>&times; Fabric not able to pull from git repo or sync code.</td>
+              <td class="p-3 text-slate-300">Totally cannot turn it on (Git button greyed out without admin privileges).</td>
+            </tr>
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="p-3 font-semibold text-white">2. Fabric API Update Notebook<br><span class="text-[11px] text-slate-400 font-normal">GitHub sync to Fabric for CD</span></td>
+              <td class="p-3 font-mono text-amber-300"><i class="fa-solid fa-circle-half-stroke mr-1"></i>Working partially</td>
+              <td class="p-3 text-slate-300">Use GitHub Action to call Fabric REST API to automate updating Fabric notebook and deploy pipeline.</td>
+              <td class="p-3 text-slate-300">&times; Fabric changes not synced back.<br>&times; Notebook version not controlled.<br>&times; No rollback provision.<br>&times; Manual/limited one-way.</td>
+              <td class="p-3 text-slate-300">Only one-way trigger: Fabric notebook updates when git push succeeds, <strong>but Pipeline API blocked by Fabric</strong>.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="p-3 font-semibold text-white">3. OneLake Code Execution<br><span class="text-[11px] text-slate-400 font-normal">Import code to OneLake for CI</span></td>
+              <td class="p-3 font-mono text-amber-300"><i class="fa-solid fa-circle-half-stroke mr-1"></i>Working partially</td>
+              <td class="p-3 text-slate-300">~Avoid complex packaging &amp; env issues.<br>~Fabric Git integrate notebook/pipeline.<br>~PySpark module uploaded to OneLake for execution.</td>
+              <td class="p-3 text-slate-300">&times; Not scalable for large team.<br>&times; CI ok, CD not fully (script needed for code changes).<br>&times; No rollback/version control in Fabric.<br>&times; Code stored as data, not source of truth.</td>
+              <td class="p-3 text-slate-300">Tried to CD upload <code class="text-amber-200">src/</code> to OneLake, but it required lots of configuration. Pipeline API still blocked; used notebook changes to trigger run.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="p-3 font-semibold text-white">3.1 Upload Through GitHub Action<br><span class="text-[11px] text-slate-400 font-normal">API permission under trial tenant</span></td>
+              <td class="p-3 font-mono text-rose-400"><i class="fa-solid fa-circle-xmark mr-1"></i>Not working</td>
+              <td class="p-3 text-slate-300">Initially set up the workflow to push updates directly from GitHub Actions.</td>
+              <td class="p-3 text-slate-300">Azure API permissions under trial tenant could not grant Fabric scope (only Power BI <code class="text-slate-200">tenant.readwrite.all</code>), returning <code class="text-rose-300">401</code> or <code class="text-rose-300">404</code>.</td>
+              <td class="p-3 text-slate-300">Realized it only pushes JSON format from git to Fabric and still requires API for pipeline execution.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="p-3 font-semibold text-white">3.2 From Fabric Notebook Download<br><span class="text-[11px] text-slate-400 font-normal">Pull from Fabric side</span></td>
+              <td class="p-3 font-mono text-emerald-300"><i class="fa-solid fa-circle-half-stroke mr-1"></i>Working partially</td>
+              <td class="p-3 text-slate-300">Since notebook can download raw data from source/API, download <code class="text-emerald-200">src/</code> files from GitHub inside the notebook too!</td>
+              <td class="p-3 text-slate-300">Can be slower and has privacy/governance caveats, but for a student project with no budget + trial account = pragmatic "sandcastle".</td>
+              <td class="p-3 text-emerald-300">Workable solution that skips long routing, while still needing a pipeline trigger.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="p-3 font-semibold text-white">4. Power Automate Webhook Trigger Pipeline<br><span class="text-[11px] text-slate-400 font-normal">Backup / merge trigger</span></td>
+              <td class="p-3 font-mono text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i>Working (Backup)</td>
+              <td class="p-3 text-slate-300">Fast and easy setup; available under free trial/Microsoft account as our backup trigger.</td>
+              <td class="p-3 text-slate-300">Can look confusing at first if you haven't walked through the earlier steps/expressions.</td>
+              <td class="p-3 text-emerald-300">When HTTP request received &rarr; condition check if PR + Merged = ok (<code class="text-cyan-200">action == 'closed'</code> &amp; <code class="text-cyan-200">merged == true</code>) &rarr; invoke HTTP POST to pipeline &rarr; return <code class="text-cyan-200">200</code> response.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="hover-tile rounded-xl bg-slate-900/85 border border-emerald-400/45 p-4 text-xs text-emerald-200 font-mono flex items-start gap-2.5">
+        <i class="fa-solid fa-check-double text-emerald-400 text-base mt-0.5 shrink-0"></i>
+        <div>
+          Summary: Use <strong>Approach 2 and Approach 3</strong> (Service Principal timestamp notebook push + Fabric notebook downloading <code class="text-white">src/</code> from GitHub) + <strong>Approach 4</strong> (Power Automate webhook trigger as <strong>backup</strong>) to run the pipeline.
+        </div>
+      </div>
+    </section>
+
+    <!-- BOX 4: TRIAL "SANDCASTLE" VS. ENTERPRISE -->
+    <section id="sandcastle-vs-enterprise" data-jump-box="Trial vs Enterprise" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-scale-balanced text-base"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">
+            Trial "Sandcastle" vs. Enterprise Standards
+          </h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-slate-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-code-compare mr-1.5 text-sky-400"></i>Trade-Offs
+        </span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/85 hover-tile">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-900/95 text-slate-300 font-mono border-b border-slate-800">
+              <th class="p-3"><i class="fa-solid fa-sliders mr-1.5 text-sky-400"></i>Dimension</th>
+              <th class="p-3 text-emerald-300"><i class="fa-solid fa-fort-awesome mr-1.5"></i>Trial Workaround (Approach 2 &amp; 3 + 4 Backup)</th>
+              <th class="p-3 text-sky-300"><i class="fa-solid fa-industry mr-1.5"></i>Enterprise Practice</th>
+              <th class="p-3 text-rose-300"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>Issue Preventing Enterprise Adoption</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80 text-slate-200">
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="p-3 font-semibold text-white"><i class="fa-solid fa-key text-sky-400 mr-1.5"></i>Security &amp; Credentials</td>
+              <td class="p-3 text-slate-300">Free-tier/trial setup + Service Principal / Power Automate backup without paid upgrades.</td>
+              <td class="p-3 text-slate-300">Scoped Service Principals, managed identities, key vaults &amp; regular rotation.</td>
+              <td class="p-3 text-slate-300">Tokens/PATs or webhook URLs can leak, be hard to rotate, or over-scope access.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="p-3 font-semibold text-white"><i class="fa-solid fa-clock-rotate-left text-sky-400 mr-1.5"></i>Versioning &amp; Rollback</td>
+              <td class="p-3 text-slate-300">Timestamp notebook update + notebook downloads latest <code class="text-slate-100">src/</code> from GitHub on run.</td>
+              <td class="p-3 text-slate-300">Pinned release versions, deployment stages, artifacts &amp; rollback support.</td>
+              <td class="p-3 text-slate-300">Pulling "latest" code at runtime lacks strict release reproducibility and rollback control.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="p-3 font-semibold text-white"><i class="fa-solid fa-box-open text-sky-400 mr-1.5"></i>CI/CD Audit &amp; Packaging</td>
+              <td class="p-3 text-slate-300">Local <code class="text-slate-100">pytest</code> + notebook fetch + Power Automate backup trigger.</td>
+              <td class="p-3 text-slate-300">Packaged artifacts (e.g., <code class="text-sky-200">.whl</code> / <code class="text-sky-200">.egg</code>), full CI/CD logs &amp; test gates.</td>
+              <td class="p-3 text-slate-300">Notebook/script shortcuts bypass formal artifact tracking, test gates, and audit trails.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="p-3 font-semibold text-white"><i class="fa-solid fa-gauge text-sky-400 mr-1.5"></i>Reliability &amp; Latency</td>
+              <td class="p-3 text-slate-300">Fast to wire up for a student project with zero budget.</td>
+              <td class="p-3 text-slate-300">Dedicated capacity, isolated/resilient orchestration &amp; SLA guarantees.</td>
+              <td class="p-3 text-slate-300">Runtime GitHub pulls add network/rate-limit dependency; external/platform outages can stall runs.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BOX 5: WHY THIS APPROACH & WHAT VALUE IT BRINGS (DE FOCUSED & AUTHENTIC MINDSET) -->
+    <section id="why-and-value" data-jump-box="Why This Approach & Value" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-sparkles text-base"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">
+            Why This Approach &amp; What Value It Brings
+          </h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-slate-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-compass mr-1.5 text-amber-300"></i>Mindset &amp; DE Value
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-amber-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-amber-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-puzzle-piece text-amber-400"></i>
+            <span>Why This Approach</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li><strong>Fun in Solving Real-World Puzzles:</strong> Working through compute caps, permission blocks, and API constraints built a deep understanding of platform mechanics rather than relying on default user manual.And every solution got its own trade-off and benefit worth to explore and considering</li>
+<li>Every solution got its own <strong>trade-off and benefit</strong> worth to explore and considering. Reveal the reasoning behind each limit helps to understand more.</li>
+            <li><strong>Bird's-Eye View Personality:</strong> Always curious to see how pieces connect along the way and <em>why</em> they connect—why these tool exist and <em>how</em> it help to solve the problem here.</li>
+<li>Well you only need the light with its burning low. Life got no reverse botton but <strong>github version control</strong> have! When code break the day before submission then only thanks yourself implemented git.</li>
+        </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-emerald-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-emerald-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-gem text-emerald-400"></i>
+            <span>What Value It Brings</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li><strong>Shift-Left Cost Optimization:</strong> Validating transformation notebook locally with <code class="text-emerald-200">pytest</code> in VS Code protects shared cloud Spark compute capacity (~4 cores) and save execution costs.</li>
+            <li><strong>Event-Driven Webhook Orchestration:</strong> Practical exposure to API connection response, automated webhooks, and trigger-decoupled data pipeline execution.</li>
+            <li><strong>Calm Incident Response &amp; Adaptability:</strong> Working environments frequently face problem and failure unexpectedly; evaluating alternative technical paths under pressure trains calm, multi-option triage.</li>
+            <li><strong>Pratical Business Execution:</strong> Delivering a functional automated prototype under zero-budget trial constraints first before report problems and request funding.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING UP / DOWN BOX STEPPER -->
+  <div class="box-stepper" role="group" aria-label="Jump between boxes">
+    <button type="button" id="btn-box-up" class="box-stepper-btn" onclick="jumpBox(-1)" title="Previous box" aria-label="Previous box">
+      <i class="fa-solid fa-chevron-up text-xs"></i>
+    </button>
+    <span id="box-stepper-counter" class="box-stepper-label" title="Current box">1/5</span>
+    <button type="button" id="btn-box-down" class="box-stepper-btn" onclick="jumpBox(1)" title="Next box" aria-label="Next box">
+      <i class="fa-solid fa-chevron-down text-xs"></i>
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="max-w-7xl mx-auto w-full pt-4 mt-6 border-t border-slate-700/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-300 font-mono">
+    <span>Olist Data Engineering Case Study · Page 5 of 7</span>
+    <span>Group 2 · Error404</span>
+  </footer>
+
+  <script>
+    /* Floating Up / Down Box Stepper */
+    (function () {
+      const jumpBoxes = Array.from(document.querySelectorAll("[data-jump-box]"));
+      let activeBoxIndex = 0;
+
+      function updateStepperUI() {
+        const counterEl = document.getElementById("box-stepper-counter");
+        const upBtn = document.getElementById("btn-box-up");
+        const downBtn = document.getElementById("btn-box-down");
+        if (!jumpBoxes.length) return;
+        if (counterEl) {
+          counterEl.textContent = `${activeBoxIndex + 1}/${jumpBoxes.length}`;
+          counterEl.title = jumpBoxes[activeBoxIndex].getAttribute("data-jump-box") || "";
+        }
+        if (upBtn) upBtn.disabled = activeBoxIndex <= 0;
+        if (downBtn) downBtn.disabled = activeBoxIndex >= jumpBoxes.length - 1;
+      }
+
+      function syncActiveBoxFromScroll() {
+        if (!jumpBoxes.length) return;
+        const scrollPos = window.scrollY + 140;
+        let currentIdx = 0;
+        jumpBoxes.forEach((box, idx) => {
+          if (box.offsetTop <= scrollPos) {
+            currentIdx = idx;
+          }
+        });
+        activeBoxIndex = currentIdx;
+        updateStepperUI();
+      }
+
+      window.jumpBox = function (delta) {
+        if (!jumpBoxes.length) return;
+        const nextIdx = Math.min(Math.max(activeBoxIndex + delta, 0), jumpBoxes.length - 1);
+        activeBoxIndex = nextIdx;
+        updateStepperUI();
+        jumpBoxes[nextIdx].scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+
+      window.addEventListener("scroll", syncActiveBoxFromScroll, { passive: true });
+      updateStepperUI();
+    })();
+
+    /* Real-Time Typewriter Story Simulator */
+    const STORY_DATA = [
+      {
+        step: 1,
+        title: "Start Olist Medallion Lakehouse in Microsoft Fabric",
+        showAllClass: "all-step-emerald",
+        logs: [
+          { cls: "text-emerald-300", msg: "lakehouse.init --medallion bronze,silver,gold --schema star_schema -> ready." },
+          { cls: "text-slate-300", msg: "Olist Black Friday vs. control window tables provisioned in OneLake." }
+        ],
+        beats: [
+          {
+            type: "working",
+            icon: "fa-solid fa-circle-check text-emerald-400",
+            text: "Built Bronze (raw CSVs), Silver (cleaned tables), and Gold (Star Schema) for Olist Black Friday vs. control windows."
+          },
+          {
+            type: "bulb",
+            icon: "fa-solid fa-lightbulb text-yellow-300 bulb-glow",
+            text: "Start writing transformation logic and running notebooks in Fabric..."
+          }
+        ]
+      },
+      {
+        step: 2,
+        title: "Write Bronze & Silver Code &rarr; 4-Core Spark Compute Bottleneck",
+        showAllClass: "all-step-rose",
+        logs: [
+          { cls: "text-slate-300", msg: "spark.submit bronze_to_silver.py -> running on 4-core trial capacity..." },
+          { cls: "text-rose-400", msg: "QUEUE_WAIT: 3 other Spark jobs waiting for free vCores (~4-core trial limit)." }
+        ],
+        beats: [
+          {
+            type: "working",
+            icon: "fa-solid fa-code text-emerald-400",
+            text: "Write Bronze &amp; Silver transformation code."
+          },
+          {
+            type: "alert",
+            icon: "fa-solid fa-triangle-exclamation text-rose-400",
+            text: "Hit the 4-Core Spark Compute Bottleneck."
+          },
+          {
+            type: "info",
+            icon: "fa-solid fa-circle-info text-sky-300",
+            text: "<strong>Explained:</strong> Trial Spark compute only has ~4 cores; 1 notebook runs while others wait, slowing direct notebook iteration."
+          },
+          {
+            type: "bulb",
+            icon: "fa-solid fa-lightbulb text-yellow-300 bulb-glow",
+            text: "Try VS Code + GitHub locally instead of burning Spark cores on early edits?"
+          }
+        ]
+      },
+      {
+        step: 3,
+        title: "Introduce VS Code &amp; GitHub for All Team Members",
+        showAllClass: "all-step-sky",
+        logs: [
+          { cls: "text-emerald-300", msg: "git checkout -b feat/silver-cleaning && code src/ -> local dev ready for team." }
+        ],
+        beats: [
+          {
+            type: "working",
+            icon: "fa-solid fa-laptop-code text-emerald-400",
+            text: "Every team member sets up VS Code and GitHub so everyone can write and push code locally."
+          },
+          {
+            type: "bulb",
+            icon: "fa-solid fa-lightbulb text-yellow-300 bulb-glow",
+            text: "How do we catch logic bugs fast before pushing or running Spark?"
+          }
+        ]
+      },
+      {
+        step: 4,
+        title: "Test Cleaning &amp; Validation Modules Locally with pytest",
+        showAllClass: "all-step-emerald",
+        logs: [
+          { cls: "text-emerald-300", msg: "pytest tests/test_cleaning_*.py tests/test_validation_*.py -> passed locally." }
+        ],
+        beats: [
+          {
+            type: "working",
+            icon: "fa-solid fa-vial-circle-check text-emerald-400",
+            text: "Run <code class='text-emerald-200'>pytest</code> locally on <code class='text-emerald-200'>cleaning_*.py</code> and <code class='text-emerald-200'>validation_*.py</code> for fast feedback."
+          },
+          {
+            type: "bulb",
+            icon: "fa-solid fa-lightbulb text-yellow-300 bulb-glow",
+            text: "Code is tested on GitHub—let's turn on Fabric's built-in Git integration!"
+          }
+        ]
+      },
+      {
+        step: 5,
+        title: "Approach 1: Try Native Fabric Git Integration",
+        showAllClass: "all-step-rose",
+        logs: [
+          { cls: "text-rose-400", msg: "Fabric Workspace -> Git integration: DISABLED (trial tenant / missing admin toggle)." }
+        ],
+        beats: [
+          {
+            type: "alert",
+            icon: "fa-solid fa-ban text-rose-400",
+            text: "Fabric Git Integration is greyed out (Not working)."
+          },
+          {
+            type: "info",
+            icon: "fa-solid fa-circle-info text-sky-300",
+            text: "<strong>Explained:</strong> Trial workspace is not a Git-enabled workspace type and lacks admin/tenant Git toggle privileges."
+          },
+          {
+            type: "bulb",
+            icon: "fa-solid fa-lightbulb text-yellow-300 bulb-glow",
+            text: "Can GitHub Actions call the Fabric REST API to update the notebook for CD?"
+          }
+        ]
+      },
+      {
+        step: 6,
+        title: "Approach 2: Try Fabric REST API Notebook Update",
+        showAllClass: "all-step-amber",
+        logs: [
+          { cls: "text-emerald-300", msg: "PATCH /v1/workspaces/{id}/notebooks/{nbId} -> 200 OK (one-way notebook sync)." },
+          { cls: "text-rose-400", msg: "POST /v1/workspaces/{id}/dataPipelines/{pId}/jobs/instances -> 403/401 BLOCKED." }
+        ],
+        beats: [
+          {
+            type: "working",
+            icon: "fa-solid fa-arrows-turn-right text-emerald-400",
+            text: "One-way GitHub &rarr; Fabric notebook update works when git push succeeds."
+          },
+          {
+            type: "alert",
+            icon: "fa-solid fa-triangle-exclamation text-rose-400",
+            text: "Pipeline API blocked by Fabric; no rollback or version control."
+          },
+          {
+            type: "bulb",
+            icon: "fa-solid fa-lightbulb text-yellow-300 bulb-glow",
+            text: "What if we import/upload Python modules into OneLake for execution?"
+          }
+        ]
+      },
+      {
+        step: 7,
+        title: "Approach 3 &amp; 3.1: OneLake Execution &amp; GitHub Action Upload",
+        showAllClass: "all-step-rose",
+        logs: [
+          { cls: "text-slate-300", msg: "git push origin main... workflow pushing notebook to fabric initiating..." },
+          { cls: "text-rose-400", msg: "uploading... failed (401/404). Please check if API permission granted under trial scope." }
+        ],
+        beats: [
+          {
+            type: "alert",
+            icon: "fa-solid fa-lock text-rose-400",
+            text: "GitHub Action upload returned 401 or 404; OneLake CD upload needed lots of setup."
+          },
+          {
+            type: "info",
+            icon: "fa-solid fa-circle-info text-sky-300",
+            text: "<strong>Explained:</strong> Trial tenant API permissions couldn't grant Fabric scope (only Power BI <code class='text-slate-200'>tenant.readwrite.all</code>), and pushing JSON still needed a pipeline trigger."
+          },
+          {
+            type: "bulb",
+            icon: "fa-solid fa-lightbulb text-yellow-300 bulb-glow",
+            text: "Use Service Principal to push an updated timestamp notebook on merge, and pull <code class='text-yellow-200'>src/</code> from the notebook side!"
+          }
+        ]
+      },
+      {
+        step: 8,
+        title: "Approach 2 &amp; 3: Service Principal Timestamp Push + Notebook <code class='text-emerald-200'>src/</code> Download",
+        showAllClass: "all-step-emerald",
+        logs: [
+          { cls: "text-emerald-300", msg: "SPN auth ok -> updated timestamp notebook pushed on PR merge." },
+          { cls: "text-emerald-300", msg: "Fabric notebook -> fetched latest src/*.py from GitHub into session." }
+        ],
+        beats: [
+          {
+            type: "working",
+            icon: "fa-solid fa-cloud-arrow-down text-emerald-400",
+            text: "Service Principal updates timestamp notebook on merge, and the Fabric notebook downloads latest <code class='text-emerald-200'>src/</code> files from GitHub into OneLake."
+          },
+          {
+            type: "bulb",
+            icon: "fa-solid fa-lightbulb text-yellow-300 bulb-glow",
+            text: "What if direct trigger calls fail or get throttled? Keep a backup trigger ready!"
+          }
+        ]
+      },
+      {
+        step: 9,
+        title: "Approach 4 (Backup): Power Automate Webhook Trigger Pipeline",
+        showAllClass: "all-step-sky",
+        logs: [
+          { cls: "text-sky-300", msg: "Webhook HTTP POST received -> eval(action=='closed' && merged==true) -> TRUE." },
+          { cls: "text-emerald-300", msg: "Power Automate -> invoked pipeline HTTP POST -> returned 200 OK." }
+        ],
+        beats: [
+          {
+            type: "working",
+            icon: "fa-solid fa-bolt text-emerald-400",
+            text: "When HTTP request received &rarr; condition check if <strong>PR + Merged = ok</strong> &rarr; invoke HTTP <strong>POST</strong> to pipeline &rarr; return <strong>200</strong> response."
+          },
+          {
+            type: "info",
+            icon: "fa-solid fa-circle-info text-sky-300",
+            text: "<strong>Note:</strong> Acts as our reliable backup trigger under free/trial tenancy whenever direct pipeline triggering is restricted."
+          }
+        ]
+      },
+      {
+        step: 10,
+        title: "End-to-End Pipeline Run &amp; Dashboard Refresh",
+        showAllClass: "all-step-emerald",
+        logs: [
+          { cls: "text-emerald-300", msg: "Pipeline Olist_ELT_Pipeline succeeded -> Gold Star Schema & dashboard refreshed." }
+        ],
+        beats: [
+          {
+            type: "working",
+            icon: "fa-solid fa-flag-checkered text-emerald-400",
+            text: "<strong>Summary:</strong> Approach 2 &amp; Approach 3 sync timestamp + <code class='text-emerald-200'>src/</code>, and Approach 4 (Power Automate backup) triggers the Olist pipeline end-to-end."
+          }
+        ]
+      }
+    ];
+
+    let currentStepIndex = 0;
+    let isPlaying = false;
+    let speedMultiplier = 1;
+    let activeTypeTimeout = null;
+    let logCount = 0;
+
+    function addStoryLog(msg, cls = "text-slate-300") {
+      const logEl = document.getElementById("sim-log");
+      if (!logEl) return;
+      logCount += 1;
+      logEl.innerHTML += `<p class="${cls}">[${new Date().toLocaleTimeString()}] ${msg}</p>`;
+      logEl.scrollTop = logEl.scrollHeight;
+      const countLbl = document.getElementById("log-count-label");
+      if (countLbl) countLbl.textContent = `${logCount} event${logCount === 1 ? "" : "s"}`;
+    }
+
+    function setSpeed(spd) {
+      speedMultiplier = spd;
+      ["spd-1", "spd-15", "spd-2"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.className = "px-1 hover:text-amber-300 cursor-pointer";
+      });
+      if (spd === 1) document.getElementById("spd-1").className = "px-1 text-amber-300 font-bold cursor-pointer";
+      if (spd === 1.8) document.getElementById("spd-15").className = "px-1 text-amber-300 font-bold cursor-pointer";
+      if (spd === 3) document.getElementById("spd-2").className = "px-1 text-amber-300 font-bold cursor-pointer";
+    }
+
+    function updateProgressLabels(statusText) {
+      const prog = document.getElementById("story-progress-label");
+      const badge = document.getElementById("sim-badge");
+      if (prog) prog.textContent = `Showing Step ${currentStepIndex + 1} of ${STORY_DATA.length}`;
+      if (badge && statusText) badge.textContent = statusText;
+    }
+
+    function setPlayUI(playing) {
+      isPlaying = playing;
+      const icon = document.getElementById("play-icon");
+      const text = document.getElementById("play-btn-text");
+      if (playing) {
+        if (icon) icon.className = "fa-solid fa-pause";
+        if (text) text.textContent = "Pause";
+      } else {
+        if (icon) icon.className = "fa-solid fa-play";
+        if (text) text.textContent = "Play";
+      }
+    }
+
+    function spotlightStep(activeStepNum) {
+      const allCards = Array.from(document.querySelectorAll("[id^='story-card-']"));
+      allCards.forEach((card) => {
+        const num = Number(card.id.replace("story-card-", ""));
+        card.classList.remove("step-active-card", "step-dimmed-card");
+        if (num === activeStepNum) {
+          card.classList.add("step-active-card");
+        } else {
+          card.classList.add("step-dimmed-card");
+        }
+      });
+    }
+
+    function getLitBeatClass(beatType) {
+      if (beatType === "working") return "beat-active-working";
+      if (beatType === "alert") return "beat-active-alert alert-shake";
+      if (beatType === "bulb") return "beat-active-bulb";
+      return "beat-active-info";
+    }
+
+    function getStaticBeatClass(beatType) {
+      if (beatType === "working") return "beat-active-working";
+      if (beatType === "alert") return "beat-active-alert";
+      if (beatType === "bulb") return "beat-active-bulb";
+      return "beat-active-info";
+    }
+
+    function stripHtml(html) {
+      const tmp = document.createElement("div");
+      tmp.innerHTML = html;
+      return tmp.textContent || tmp.innerText || "";
+    }
+
+    function typeHtmlIntoElement(targetEl, fullHtml, charSpeedMs, onComplete) {
+      const plainText = stripHtml(fullHtml);
+      targetEl.innerHTML = "";
+      targetEl.classList.add("typing-cursor");
+
+      let idx = 0;
+      function nextChar() {
+        if (!isPlaying) {
+          targetEl.classList.remove("typing-cursor");
+          return;
+        }
+        if (idx < plainText.length) {
+          idx += 2;
+          targetEl.textContent = plainText.substring(0, Math.min(idx, plainText.length));
+          activeTypeTimeout = setTimeout(nextChar, charSpeedMs / speedMultiplier);
+        } else {
+          targetEl.innerHTML = fullHtml;
+          targetEl.classList.remove("typing-cursor");
+          if (onComplete) onComplete();
+        }
+      }
+      nextChar();
+    }
+
+    function buildStepCard(stepObj, startBeatsDimmed = true) {
+      const card = document.createElement("div");
+      card.id = `story-card-${stepObj.step}`;
+      card.className = "rounded-xl bg-slate-900/85 border border-slate-700/75 p-4 space-y-2 story-card-enter";
+
+      const beatsHtml = stepObj.beats.map((b, idx) => {
+        const beatClass = startBeatsDimmed ? "beat-pending" : getStaticBeatClass(b.type);
+        const content = startBeatsDimmed ? "" : b.text;
+        return `
+          <div id="beat-${stepObj.step}-${idx}" data-beat-type="${b.type}" class="beat-item flex items-start gap-2.5 rounded-lg border px-3 py-2 ${beatClass}">
+            <i class="${b.icon} mt-0.5 text-sm shrink-0"></i>
+            <div class="beat-text-target leading-relaxed">${content}</div>
+          </div>
+        `;
+      }).join("");
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-700/60">
+          <div class="font-mono font-bold text-white text-xs sm:text-sm">
+            <span class="text-sky-400 mr-1.5">Step ${stepObj.step}.</span>${stepObj.title}
+          </div>
+          <span class="font-mono text-[11px] text-slate-400 shrink-0">#${stepObj.step}/${STORY_DATA.length}</span>
+        </div>
+        <div class="space-y-2">${beatsHtml}</div>
+      `;
+      return card;
+    }
+
+    function runBeatsForExistingCard(stepObj, card, onStepDone) {
+      spotlightStep(stepObj.step);
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+
+      if (stepObj.logs && stepObj.logs.length) {
+        stepObj.logs.forEach((entry) => addStoryLog(entry.msg, entry.cls));
+      }
+
+      const beatItems = Array.from(card.querySelectorAll(".beat-item"));
+      let beatIdx = 0;
+
+      function nextBeat() {
+        if (!isPlaying) return;
+        if (beatIdx < stepObj.beats.length) {
+          const beatData = stepObj.beats[beatIdx];
+          const beatRow = beatItems[beatIdx];
+          const target = beatRow.querySelector(".beat-text-target");
+
+          beatRow.classList.remove("beat-pending");
+          beatRow.classList.add(...getLitBeatClass(beatData.type).split(" "));
+
+          beatIdx += 1;
+          typeHtmlIntoElement(target, beatData.text, 22, () => {
+            activeTypeTimeout = setTimeout(nextBeat, 350 / speedMultiplier);
+          });
+        } else if (onStepDone) {
+          onStepDone();
+        }
+      }
+
+      nextBeat();
+    }
+
+    function typewriterStepSequence() {
+      if (!isPlaying || currentStepIndex >= STORY_DATA.length) {
+        if (currentStepIndex >= STORY_DATA.length - 1) {
+          setPlayUI(false);
+          updateProgressLabels("COMPLETED");
+        }
+        return;
+      }
+
+      const stepObj = STORY_DATA[currentStepIndex];
+      updateProgressLabels(`STEP ${stepObj.step}/${STORY_DATA.length}`);
+
+      const container = document.getElementById("animated-story-container");
+      let card = document.getElementById(`story-card-${stepObj.step}`);
+
+      if (!card) {
+        card = buildStepCard(stepObj, true);
+        container.appendChild(card);
+      } else {
+        card.querySelectorAll(".beat-item").forEach((el) => {
+          el.className = `beat-item flex items-start gap-2.5 rounded-lg border px-3 py-2 beat-pending`;
+          el.querySelector(".beat-text-target").innerHTML = "";
+        });
+      }
+
+      runBeatsForExistingCard(stepObj, card, () => {
+        if (currentStepIndex < STORY_DATA.length - 1) {
+          activeTypeTimeout = setTimeout(() => {
+            currentStepIndex += 1;
+            typewriterStepSequence();
+          }, 700 / speedMultiplier);
+        } else {
+          setPlayUI(false);
+          updateProgressLabels("COMPLETED");
+        }
+      });
+    }
+
+    function togglePlayPause() {
+      if (isPlaying) {
+        setPlayUI(false);
+        if (activeTypeTimeout) clearTimeout(activeTypeTimeout);
+        updateProgressLabels("PAUSED");
+      } else {
+        if (currentStepIndex >= STORY_DATA.length - 1 && document.querySelectorAll("[id^='story-card-']").length === STORY_DATA.length) {
+          resetStoryToStepOne();
+        }
+        setPlayUI(true);
+        typewriterStepSequence();
+      }
+    }
+
+    function resetStoryToStepOne() {
+      if (activeTypeTimeout) clearTimeout(activeTypeTimeout);
+      setPlayUI(false);
+      currentStepIndex = 0;
+      logCount = 0;
+
+      const container = document.getElementById("animated-story-container");
+      const logEl = document.getElementById("sim-log");
+      if (container) container.innerHTML = "";
+      if (logEl) logEl.innerHTML = "";
+
+      const step1 = STORY_DATA[0];
+      const card = buildStepCard(step1, false);
+      card.classList.add("step-active-card");
+      container.appendChild(card);
+
+      if (step1.logs && step1.logs.length) {
+        addStoryLog(step1.logs[0].msg, step1.logs[0].cls);
+      }
+      updateProgressLabels("READY");
+    }
+
+    function showAllStorySteps() {
+      if (activeTypeTimeout) clearTimeout(activeTypeTimeout);
+      setPlayUI(false);
+
+      const container = document.getElementById("animated-story-container");
+      const logEl = document.getElementById("sim-log");
+      if (!container) return;
+
+      container.innerHTML = "";
+      if (logEl) logEl.innerHTML = "";
+      logCount = 0;
+
+      STORY_DATA.forEach((stepObj) => {
+        const card = document.createElement("div");
+        card.id = `story-card-${stepObj.step}`;
+        card.className = `rounded-xl border p-4 space-y-2 hover-tile ${stepObj.showAllClass}`;
+
+        const beatsHtml = stepObj.beats.map((b) => {
+          const cls = getStaticBeatClass(b.type);
+          return `
+            <div class="flex items-start gap-2.5 rounded-lg border px-3 py-2 ${cls}">
+              <i class="${b.icon} mt-0.5 text-sm shrink-0"></i>
+              <div class="leading-relaxed">${b.text}</div>
+            </div>
+          `;
+        }).join("");
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-700/60">
+            <div class="font-mono font-bold text-white text-xs sm:text-sm">
+              <span class="text-sky-400 mr-1.5">Step ${stepObj.step}.</span>${stepObj.title}
+            </div>
+            <span class="font-mono text-[11px] text-slate-400 shrink-0">#${stepObj.step}/${STORY_DATA.length}</span>
+          </div>
+          <div class="space-y-2">${beatsHtml}</div>
+        `;
+
+        container.appendChild(card);
+        if (stepObj.logs && stepObj.logs.length) {
+          stepObj.logs.forEach((entry) => addStoryLog(entry.msg, entry.cls));
+        }
+      });
+
+      currentStepIndex = STORY_DATA.length - 1;
+      updateProgressLabels("ALL STEPS SHOWN");
+    }
+
+    // Initialize default view with ONLY Step 1 shown once
+    resetStoryToStepOne();
+  </script>
+</body>
+</html>

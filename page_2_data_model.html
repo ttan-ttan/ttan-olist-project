@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olist Data Engineering Project — Data Model &amp; Business Flow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+  />
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-image:
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.65)),
+        url('background2.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* Glass Deck Card Styling */
+    .glass-slide-card {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .galaxy-canvas {
+      overflow: visible;
+    }
+
+    /* Hover keyframes for continuous float and shimmer wave */
+    @keyframes continuousFloat {
+      0%, 100% { transform: translateY(-8px); }
+      50% { transform: translateY(-13px); }
+    }
+
+    @keyframes continuousWave {
+      0% { transform: translateX(-100%) rotate(25deg); }
+      100% { transform: translateX(200%) rotate(25deg); }
+    }
+
+    .shimmer-wave::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(
+        60deg,
+        transparent 30%,
+        rgba(255, 255, 255, 0.09) 50%,
+        transparent 70%
+      );
+      transform: translateX(-100%) rotate(25deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Individual Card Hover Activation */
+    .animated-card {
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .animated-card:hover {
+      animation: continuousFloat 2.5s ease-in-out infinite;
+      background: rgba(20, 30, 51, 0.88);
+      box-shadow: 0 20px 40px -10px rgba(2, 6, 23, 0.9);
+    }
+
+    .animated-card:hover.shimmer-wave::after {
+      opacity: 1;
+      animation: continuousWave 2.2s linear infinite;
+    }
+
+    /* Galaxy Schema Constellation, Arrows & Pop-Outs */
+    .gs-node {
+      position: relative;
+      z-index: 10;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .gs-node.is-linked {
+      z-index: 20;
+      border-color: #fbbf24 !important;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 14px 28px -8px rgba(2, 6, 23, 0.95);
+    }
+
+    .gs-node:hover,
+    .gs-node:focus-visible,
+    .gs-node.is-pinned {
+      z-index: 80 !important;
+      box-shadow: 0 16px 32px -8px rgba(2, 6, 23, 0.95);
+    }
+
+    .galaxy-stage.has-focus .gs-node:not(:hover):not(:focus-visible):not(.is-pinned):not(.is-linked) {
+      opacity: 0.55;
+    }
+
+    .gs-link-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+      padding: 0.2rem 0.65rem;
+      transition: all 0.2s ease;
+    }
+
+    .gs-link-pill.is-active-link {
+      color: #fde68a;
+      background: rgba(120, 53, 15, 0.75);
+      border-color: #fbbf24;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+    }
+
+    .gs-popout {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      transform: translateX(-50%) translateY(6px);
+      width: 290px;
+      max-width: calc(100vw - 2rem);
+      background: rgba(2, 6, 23, 0.99);
+      border: 1px solid rgba(56, 189, 248, 0.8);
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.95);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+      z-index: 95;
+    }
+
+    .gs-node.pop-down .gs-popout {
+      bottom: auto;
+      top: calc(100% + 10px);
+      transform: translateX(-50%) translateY(-6px);
+    }
+
+    @media (min-width: 1024px) {
+      .gs-node.pop-right .gs-popout {
+        left: calc(100% + 12px);
+        bottom: 50%;
+        top: auto;
+        transform: translateY(50%) translateX(-6px);
+      }
+      .gs-node.pop-left .gs-popout {
+        left: auto;
+        right: calc(100% + 12px);
+        bottom: 50%;
+        top: auto;
+        transform: translateY(50%) translateX(6px);
+      }
+    }
+
+    .gs-node:hover .gs-popout,
+    .gs-node:focus-visible .gs-popout,
+    .gs-node.is-pinned .gs-popout {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (min-width: 1024px) {
+      .gs-node.pop-right:hover .gs-popout,
+      .gs-node.pop-right:focus-visible .gs-popout,
+      .gs-node.pop-right.is-pinned .gs-popout,
+      .gs-node.pop-left:hover .gs-popout,
+      .gs-node.pop-left:focus-visible .gs-popout,
+      .gs-node.pop-left.is-pinned .gs-popout {
+        transform: translateY(50%) translateX(0);
+      }
+    }
+
+    /* Floating Up / Down Box Stepper */
+    .box-stepper {
+      position: fixed;
+      right: 16px;
+      bottom: 24px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.65);
+    }
+
+    .box-stepper-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .box-stepper-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.7);
+      transform: scale(1.05);
+    }
+
+    .box-stepper-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .box-stepper-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      color: #cbd5e1;
+      padding: 1px 4px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
+
+  <!-- TOP NAV HEADER -->
+  <header class="max-w-7xl mx-auto w-full pb-4 mb-6 border-b border-slate-700/70">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+
+      <a
+        href="page_1_executive_summary.html"
+        class="flex items-center gap-3.5 group focus:outline-none focus:ring-2 focus:ring-orange-400 rounded-xl p-1 -ml-1 transition"
+        title="Return to Executive Summary"
+      >
+        <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-400/40 flex items-center justify-center text-orange-400 group-hover:bg-orange-500/25 transition shrink-0">
+          <i class="fa-solid fa-diagram-project text-lg"></i>
+        </div>
+        <div>
+          <span class="block text-lg sm:text-xl font-bold text-white group-hover:text-orange-300 transition tracking-tight">
+            Olist Data Engineering Project
+          </span>
+          <span class="block text-xs sm:text-sm text-slate-300">
+            Medallion Lakehouse &amp; Star Schema
+          </span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary Page Navigation" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <a
+          href="page_1_executive_summary.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition"
+        >
+          1. Overview
+        </a>
+        <a
+          href="page_2_data_model.html"
+          aria-current="page"
+          class="px-3 py-1.5 rounded-lg bg-orange-500 text-slate-950 font-semibold text-xs shadow-sm transition"
+        >
+          2. Data Model
+        </a>
+        <a
+          href="page_3_etl_process.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition"
+        >
+          3. ETL Process
+        </a>
+        <a
+          href="page_4_logging_qc.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition"
+        >
+          4. Logging &amp; QC
+        </a>
+        <a
+          href="page_5_cicd_pivot.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition"
+        >
+          5. CI/CD Pivot
+        </a>
+        <a
+          href="page_6_analysis_viz.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition"
+        >
+          6. Analysis &amp; Viz
+        </a>
+        <a
+          href="page_7_challenges_summary.html"
+          class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition"
+        >
+          7. Challenges &amp; Summary
+        </a>
+      </nav>
+
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center space-y-6">
+
+    <!-- HERO BANNER -->
+    <section data-jump-box="Pipeline Flow" class="glass-slide-card animated-card shimmer-wave rounded-2xl p-6 sm:p-8 lg:p-10 border-2 border-sky-400/80 shadow-2xl scroll-mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold uppercase tracking-wider text-sky-300">
+          <i class="fa-solid fa-sitemap text-sky-400"></i>
+          Data Modeling &amp; Engineering Pipeline Flow
+        </span>
+        <span class="text-xs sm:text-sm text-slate-300 bg-slate-800/80 border border-slate-700 px-3 py-1 rounded-full">
+          Hypothesis ➔ Grain &amp; Metrics ➔ Medallion ➔ Galaxy Schema
+        </span>
+      </div>
+      <h4 class="text-2xl  font-bold text-white leading-snug sm:leading-tight tracking-tight">
+        Understand 9 raw data tables &rarr; Raise business analytical question &rarr; Define analytical grains and metrics &rarr; Link with Primary &amp; Foreign Keys &rarr; Build Medallion pipeline and Galaxy Schema.
+      </h4>
+    </section>
+
+    <!-- STEPWISE BUSINESS-TO-MODELING PROCESS (4 COLUMNS) -->
+    <section data-jump-box="4-Step Modeling Flow" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 scroll-mt-6">
+
+      <!-- Step 1: Raw Tables & Keys -->
+      <article class="glass-slide-card animated-card shimmer-wave rounded-xl p-5 border-2 border-blue-400/80 flex flex-col justify-between">
+        <div>
+          <span class="text-xs font-bold text-blue-400 uppercase tracking-wider block mb-1">Step 1 · Data Exploration</span>
+          <h2 class="text-base font-bold text-white mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-key text-blue-400"></i> 9 Distinct Tables &amp; PKs
+          </h2>
+          <ul class="space-y-2 text-xs text-slate-200 list-disc pl-4 marker:text-blue-400 leading-relaxed">
+            <li>Mapped relationships across <code class="text-blue-200">orders</code>, <code class="text-blue-200">order_items</code>, <code class="text-blue-200">customers</code>, <code class="text-blue-200">sellers</code>, <code class="text-blue-200">products</code>, <code class="text-blue-200">reviews</code>, etc.</li>
+            <li>Identified <code class="text-blue-200">potential cleaning issues</code> and <code class="text-blue-200">rules</code> to foresee blockages.</li>
+            <li>Identified <code class="text-blue-200">missing values</code> and <code class="text-blue-200">duplicates</code> that lead to inaccuracy.</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- Step 2: Business Hypotheses -->
+      <article class="glass-slide-card animated-card shimmer-wave rounded-xl p-5 border-2 border-orange-400/80 flex flex-col justify-between">
+        <div>
+          <span class="text-xs font-bold text-orange-400 uppercase tracking-wider block mb-1">Step 2 · Problem Definition</span>
+          <h2 class="text-base font-bold text-white mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-lightbulb text-orange-400"></i> Business Questions
+          </h2>
+          <ul class="space-y-2 text-xs text-slate-200 list-disc pl-4 marker:text-orange-400 leading-relaxed">
+            <li><strong>Q1 (Discounting):</strong> Does Black Friday discounting cause revenue and order volume increases?</li>
+            <li><strong>Q2 (Logistics):</strong> Do Black Friday orders experience more delayed delivery and lower reviews?</li>
+            <li><strong>Q3 (Retention):</strong> Does Black Friday attract more new buyers?</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- Step 3: Grain & Metrics Definition -->
+      <article class="glass-slide-card animated-card shimmer-wave rounded-xl p-5 border-2 border-purple-400/80 flex flex-col justify-between">
+        <div>
+          <span class="text-xs font-bold text-purple-400 uppercase tracking-wider block mb-1">Step 3 · Metric Framing</span>
+          <h2 class="text-base font-bold text-white mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-ruler-combined text-purple-400"></i> Grains &amp; Metrics
+          </h2>
+          <ul class="space-y-2 text-xs text-slate-200 list-disc pl-4 marker:text-purple-400 leading-relaxed">
+            <li><strong>Order Grain:</strong> Tracks order volume, revenue, freight, delivery delay, and total payments.</li>
+            <li><strong>Item &amp; Review Grains:</strong> Unit price, pre-event baseline comparison, and satisfaction scores aligned by order purchase date.</li>
+            <li><strong>Aggregations &amp; Modeling:</strong> Pre-aggregates multi-payment rows and <code class="text-purple-200">customer_unique_id</code> to eliminate join multiplication and revenue inflation.</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- Step 4: Medallion Processing -->
+      <article class="glass-slide-card animated-card shimmer-wave rounded-xl p-5 border-2 border-emerald-400/80 flex flex-col justify-between">
+        <div>
+          <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider block mb-1">Step 4 · Pipeline Execution</span>
+          <h2 class="text-base font-bold text-white mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-layer-group text-emerald-400"></i> Medallion Refinement
+          </h2>
+          <ul class="space-y-2 text-xs text-slate-200 list-disc pl-4 marker:text-emerald-400 leading-relaxed">
+            <li><strong>Bronze:</strong> Ingest raw CSVs into OneLake with checks for encoding, headers, quoting, and formatting.</li>
+            <li><strong>Silver:</strong> Standardize data types, trim strings, and handle nulls and duplicates.</li>
+            <li><strong>Gold:</strong> Build fact and dimension Delta tables and reconcile outputs before Power BI queries.</li>
+          </ul>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- FINAL GALAXY SCHEMA RELATIONSHIP MODELING -->
+    <section id="galaxy-schema-section" data-jump-box="Final Galaxy Schema" class="glass-slide-card galaxy-canvas rounded-2xl p-5 sm:p-6 border border-slate-700/80 scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-5 border-b border-slate-700/70">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2.5">
+            <i class="fa-solid fa-network-wired text-sky-300"></i>
+            Final Galaxy Schema Relationships &amp; Conformed Dimensions
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Point to or click any node to highlight linked tables &amp; join keys and pop out PK/FK specs and engineering rules.
+          </p>
+        </div>
+        <span class="text-xs sm:text-sm text-slate-300">Direct Lake Ready Architecture</span>
+      </div>
+
+      <div id="galaxy-stage" class="galaxy-stage space-y-3">
+
+        <!-- ROW 1: ITEM STAR (dim_sellers -> fact_order_items <- dim_products) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+
+          <!-- dim_sellers -->
+          <div
+            class="lg:col-span-3 gs-node pop-right bg-sky-100/95 text-slate-900 border-2 border-sky-400 rounded-xl p-3.5 shadow-md"
+            tabindex="0"
+            data-gs-node="dim_sellers"
+            data-links="fact_order_items"
+            data-edges="edge-seller-item"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wide text-sky-900">Dimension</span>
+              <span class="text-[10px] font-mono bg-sky-200/90 text-sky-950 px-2 py-0.5 rounded">Seller Grain</span>
+            </div>
+            <div class="text-sm font-bold text-slate-950 mt-1">dim_sellers</div>
+            <div class="text-[11px] text-slate-700 mt-0.5">Fulfillment origin &amp; state</div>
+
+            <div class="gs-popout text-slate-100">
+              <div class="text-xs font-bold text-sky-300 border-b border-slate-800 pb-1.5 mb-2">dim_sellers · Schema &amp; Rule</div>
+              <div class="space-y-1.5 text-[11px] font-mono">
+                <div><span class="text-amber-300">PK:</span> seller_id</div>
+                <div><span class="text-slate-400">Cols:</span> seller_city, seller_state, seller_zip_code_prefix</div>
+                <div><span class="text-sky-300">Rel:</span> 1 &rarr; * to fact_order_items (Single)</div>
+                <div class="pt-1 border-t border-slate-800/80 text-emerald-300 font-sans">
+                  Standardizes seller location attributes for fulfillment &amp; regional slices without zip-level table bloat.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Arrow: dim_sellers -> fact_order_items -->
+          <div class="lg:col-span-1 flex items-center justify-center">
+            <span class="gs-link-pill" data-edge="edge-seller-item" title="seller_id (1 : N)">
+              seller_id <i class="fa-solid fa-arrow-right text-sky-400"></i>
+            </span>
+          </div>
+
+          <!-- fact_order_items -->
+          <div
+            class="lg:col-span-4 gs-node pop-down bg-blue-600/90 text-white border-2 border-blue-300 rounded-xl p-3.5 shadow-lg"
+            tabindex="0"
+            data-gs-node="fact_order_items"
+            data-links="dim_sellers,dim_products,fact_orders,dim_event_calendar"
+            data-edges="edge-seller-item,edge-item-product,edge-item-order,edge-item-calendar"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-mono uppercase tracking-wider text-blue-200 block">Fact Constellation · Line Level</span>
+                <span class="text-sm font-bold text-white">fact_order_items</span>
+              </div>
+              <span class="text-[10px] font-mono bg-blue-950/80 text-blue-200 border border-blue-400/40 px-2 py-0.5 rounded">1 Row / Item</span>
+            </div>
+            <div class="text-xs text-blue-100 mt-1">Item price, freight &amp; pre-event median discount ratio</div>
+
+            <div class="gs-popout text-slate-100">
+              <div class="text-xs font-bold text-amber-300 border-b border-slate-800 pb-1.5 mb-2">fact_order_items · Keys &amp; Logic</div>
+              <div class="space-y-1.5 text-[11px] font-mono">
+                <div><span class="text-amber-300">PK:</span> (order_id, order_item_id)</div>
+                <div><span class="text-sky-300">FKs:</span> order_id, product_id, seller_id, order_date_key</div>
+                <div><span class="text-slate-400">Metrics:</span> price, freight_value, baseline_median_price, price_ratio, is_real_discount</div>
+                <div class="pt-1 border-t border-slate-800/80 text-emerald-300 font-sans">
+                  Compares event item price to product's non-event median baseline (<code>price_ratio &le; -0.05</code>) rather than inventing discounts.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Arrow: fact_order_items -> dim_products -->
+          <div class="lg:col-span-1 flex items-center justify-center">
+            <span class="gs-link-pill" data-edge="edge-item-product" title="product_id (N : 1)">
+              <i class="fa-solid fa-arrow-left text-sky-400"></i> product_id
+            </span>
+          </div>
+
+          <!-- dim_products -->
+          <div
+            class="lg:col-span-3 gs-node pop-left bg-sky-100/95 text-slate-900 border-2 border-sky-400 rounded-xl p-3.5 shadow-md"
+            tabindex="0"
+            data-gs-node="dim_products"
+            data-links="fact_order_items"
+            data-edges="edge-item-product"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wide text-sky-900">Dimension</span>
+              <span class="text-[10px] font-mono bg-sky-200/90 text-sky-950 px-2 py-0.5 rounded">Product Grain</span>
+            </div>
+            <div class="text-sm font-bold text-slate-950 mt-1">dim_products</div>
+            <div class="text-[11px] text-slate-700 mt-0.5">English category &amp; dimensions</div>
+
+            <div class="gs-popout text-slate-100">
+              <div class="text-xs font-bold text-sky-300 border-b border-slate-800 pb-1.5 mb-2">dim_products · Schema &amp; Rule</div>
+              <div class="space-y-1.5 text-[11px] font-mono">
+                <div><span class="text-amber-300">PK:</span> product_id</div>
+                <div><span class="text-slate-400">Cols:</span> product_category_name, product_category_name_english, weight_g, dimensions</div>
+                <div><span class="text-sky-300">Rel:</span> 1 &rarr; * to fact_order_items (Single)</div>
+                <div class="pt-1 border-t border-slate-800/80 text-emerald-300 font-sans">
+                  Folds category translation into the product dimension so category mix shifts slice cleanly without extra joins.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- CONNECTOR ROW: fact_order_items <-> fact_orders -->
+        <div class="flex items-center justify-center gap-3 py-0.5">
+          <span class="h-px max-w-[140px] flex-1 bg-slate-600/70"></span>
+          <span class="gs-link-pill" data-edge="edge-item-order" title="order_id (1 : N from order to item)">
+            <i class="fa-solid fa-arrows-up-down text-amber-300"></i> order_id (1 : N)
+          </span>
+          <span class="h-px max-w-[140px] flex-1 bg-slate-600/70"></span>
+        </div>
+
+        <!-- ROW 2: ORDER STAR (dim_customers -> fact_orders <- dim_event_calendar) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+
+          <!-- dim_customers -->
+          <div
+            class="lg:col-span-3 gs-node pop-right bg-sky-100/95 text-slate-900 border-2 border-sky-400 rounded-xl p-3.5 shadow-md"
+            tabindex="0"
+            data-gs-node="dim_customers"
+            data-links="fact_orders"
+            data-edges="edge-customer-order"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wide text-sky-900">Dimension</span>
+              <span class="text-[10px] font-mono bg-sky-200/90 text-sky-950 px-2 py-0.5 rounded">Entity Grain</span>
+            </div>
+            <div class="text-sm font-bold text-slate-950 mt-1">dim_customers</div>
+            <div class="text-[11px] text-slate-700 mt-0.5">True buyer cohort &amp; region</div>
+
+            <div class="gs-popout text-slate-100">
+              <div class="text-xs font-bold text-sky-300 border-b border-slate-800 pb-1.5 mb-2">dim_customers · Schema &amp; Rule</div>
+              <div class="space-y-1.5 text-[11px] font-mono">
+                <div><span class="text-amber-300">PK:</span> customer_unique_id</div>
+                <div><span class="text-slate-400">Cols:</span> customer_city, customer_state, zip_code_prefix, first_purchase_date</div>
+                <div><span class="text-sky-300">Rel:</span> 1 &rarr; * to fact_orders (Single)</div>
+                <div class="pt-1 border-t border-slate-800/80 text-emerald-300 font-sans">
+                  Keyed on <code>customer_unique_id</code> (not per-order <code>customer_id</code>) to avoid false ~100% new-buyer rates.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Arrow: dim_customers -> fact_orders -->
+          <div class="lg:col-span-1 flex items-center justify-center">
+            <span class="gs-link-pill" data-edge="edge-customer-order" title="customer_unique_id (1 : N)">
+              cust_id <i class="fa-solid fa-arrow-right text-sky-400"></i>
+            </span>
+          </div>
+
+          <!-- fact_orders -->
+          <div
+            class="lg:col-span-4 gs-node pop-down bg-blue-600/90 text-white border-2 border-blue-300 rounded-xl p-3.5 shadow-lg"
+            tabindex="0"
+            data-gs-node="fact_orders"
+            data-links="dim_customers,dim_event_calendar,fact_order_items,fact_payments,fact_reviews"
+            data-edges="edge-customer-order,edge-order-calendar,edge-item-order,edge-order-payment,edge-order-review"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-mono uppercase tracking-wider text-blue-200 block">Fact Constellation · Core</span>
+                <span class="text-sm font-bold text-white">fact_orders</span>
+              </div>
+              <span class="text-[10px] font-mono bg-blue-950/80 text-blue-200 border border-blue-400/40 px-2 py-0.5 rounded">1 Row / Order</span>
+            </div>
+            <div class="text-xs text-blue-100 mt-1">Order volume, delivery delay, new-buyer &amp; order totals</div>
+
+            <div class="gs-popout text-slate-100">
+              <div class="text-xs font-bold text-amber-300 border-b border-slate-800 pb-1.5 mb-2">fact_orders · Keys &amp; Logic</div>
+              <div class="space-y-1.5 text-[11px] font-mono">
+                <div><span class="text-amber-300">PK:</span> order_id</div>
+                <div><span class="text-sky-300">FKs:</span> customer_unique_id, order_date_key</div>
+                <div><span class="text-slate-400">Metrics:</span> delivery_delay_days, new_customer_flag, total_order_price, total_freight, total_payment_value</div>
+                <div class="pt-1 border-t border-slate-800/80 text-emerald-300 font-sans">
+                  Excludes <code>canceled</code> &amp; <code>unavailable</code> orders; converts timestamps in Silver using <code>America/Sao_Paulo</code> (DST).
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Arrow: fact_orders -> dim_event_calendar -->
+          <div class="lg:col-span-1 flex items-center justify-center">
+            <span class="gs-link-pill" data-edge="edge-order-calendar,edge-item-calendar,edge-review-calendar" title="order_date_key (N : 1)">
+              <i class="fa-solid fa-arrow-left text-sky-400"></i> date_key
+            </span>
+          </div>
+
+          <!-- dim_event_calendar -->
+          <div
+            class="lg:col-span-3 gs-node pop-left bg-sky-100/95 text-slate-900 border-2 border-sky-400 rounded-xl p-3.5 shadow-md"
+            tabindex="0"
+            data-gs-node="dim_event_calendar"
+            data-links="fact_orders,fact_order_items,fact_reviews"
+            data-edges="edge-order-calendar,edge-item-calendar,edge-review-calendar"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wide text-sky-900">Conformed Dim</span>
+              <span class="text-[10px] font-mono bg-sky-200/90 text-sky-950 px-2 py-0.5 rounded">Shared Spine</span>
+            </div>
+            <div class="text-sm font-bold text-slate-950 mt-1">dim_event_calendar</div>
+            <div class="text-[11px] text-slate-700 mt-0.5">2017 Black Friday &amp; &plusmn;4wk Fridays</div>
+
+            <div class="gs-popout text-slate-100">
+              <div class="text-xs font-bold text-sky-300 border-b border-slate-800 pb-1.5 mb-2">dim_event_calendar · Schema &amp; Rule</div>
+              <div class="space-y-1.5 text-[11px] font-mono">
+                <div><span class="text-amber-300">PK:</span> date_key (YYYYMMDD)</div>
+                <div><span class="text-slate-400">Cols:</span> date, is_black_friday, event_period_type, day_of_week, month</div>
+                <div><span class="text-sky-300">Rel:</span> 1 &rarr; * to orders, items &amp; reviews</div>
+                <div class="pt-1 border-t border-slate-800/80 text-emerald-300 font-sans">
+                  Anchors <code>2017-11-24</code> against symmetric pre/post Friday control windows to remove day-of-week bias.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- CONNECTOR ROW: fact_orders -> fact_payments & fact_reviews -->
+        <div class="flex flex-wrap items-center justify-center gap-3 py-0.5">
+          <span class="gs-link-pill" data-edge="edge-order-payment" title="order_id (pre-aggregated)">
+            <i class="fa-solid fa-arrow-down text-sky-400"></i> order_id (payments)
+          </span>
+          <span class="gs-link-pill" data-edge="edge-order-review,edge-review-calendar" title="order_id &amp; order_date_key">
+            <i class="fa-solid fa-arrow-down text-amber-300"></i> order_id &amp; order_date_key (reviews)
+          </span>
+        </div>
+
+        <!-- ROW 3: SATELLITE FACTS (fact_payments & fact_reviews) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
+
+          <!-- fact_payments -->
+          <div
+            class="gs-node bg-blue-600/90 text-white border-2 border-blue-300 rounded-xl p-3.5 shadow-lg"
+            tabindex="0"
+            data-gs-node="fact_payments"
+            data-links="fact_orders"
+            data-edges="edge-order-payment"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-bold">fact_payments</span>
+              <span class="text-[10px] font-mono bg-blue-950/80 text-blue-200 px-2 py-0.5 rounded">Order-Agg</span>
+            </div>
+            <div class="text-[11px] text-blue-100 mt-0.5">Installments &amp; pre-aggregated payment totals</div>
+
+            <div class="gs-popout text-slate-100">
+              <div class="text-xs font-bold text-amber-300 border-b border-slate-800 pb-1.5 mb-2">fact_payments · Keys &amp; Logic</div>
+              <div class="space-y-1.5 text-[11px] font-mono">
+                <div><span class="text-amber-300">PK:</span> (order_id, payment_sequential)</div>
+                <div><span class="text-sky-300">FK:</span> order_id &rarr; fact_orders</div>
+                <div><span class="text-slate-400">Cols:</span> payment_type, payment_installments, payment_value</div>
+                <div class="pt-1 border-t border-slate-800/80 text-emerald-300 font-sans">
+                  Pre-aggregated to order grain before joining so multi-instalment/voucher orders never inflate revenue.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- fact_reviews -->
+          <div
+            class="gs-node bg-blue-600/90 text-white border-2 border-blue-300 rounded-xl p-3.5 shadow-lg"
+            tabindex="0"
+            data-gs-node="fact_reviews"
+            data-links="fact_orders,dim_event_calendar"
+            data-edges="edge-order-review,edge-review-calendar"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-bold">fact_reviews</span>
+              <span class="text-[10px] font-mono bg-blue-950/80 text-blue-200 px-2 py-0.5 rounded">Order-Date Key</span>
+            </div>
+            <div class="text-[11px] text-blue-100 mt-0.5">Satisfaction scores aligned to order purchase date</div>
+
+            <div class="gs-popout text-slate-100">
+              <div class="text-xs font-bold text-amber-300 border-b border-slate-800 pb-1.5 mb-2">fact_reviews · Keys &amp; Logic</div>
+              <div class="space-y-1.5 text-[11px] font-mono">
+                <div><span class="text-amber-300">PK:</span> review_id</div>
+                <div><span class="text-sky-300">FKs:</span> order_id, order_date_key</div>
+                <div><span class="text-slate-400">Cols:</span> review_score (1&ndash;5), review_creation_date, review_period_flag</div>
+                <div class="pt-1 border-t border-slate-800/80 text-emerald-300 font-sans">
+                  Carries <code>order_date_key</code> (purchase date) instead of review date to eliminate review-lag drift into December.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- BUSINESS HYPOTHESIS & TABLE JOIN MAPPING (SHIFTED RIGHT AFTER GALAXY SCHEMA) -->
+    <section id="box-hypothesis-mapping" data-jump-box="Business Question Mapping" aria-label="Business Hypothesis and Table Join Mapping" class="rounded-2xl border border-emerald-400/45 bg-slate-900/85 backdrop-blur-md p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-emerald-400/30">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-bullseye text-emerald-400"></i>
+            <span>Business Question &amp; Table Join Mapping</span>
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Maps specific Star Schema table joins and derived metrics to each core analytical hypothesis.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-mono w-fit">
+          BI &amp; Hypothesis Layer
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <!-- HYPOTHESIS 1 & 2 -->
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-amber-300">H1 &amp; H2: Volume, Revenue &amp; AOV Expansion</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30">Sales Impact</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed">
+            <strong>Question:</strong> Did Black Friday boost total sales volume and average order value (AOV)?
+          </p>
+          <div class="p-2.5 rounded bg-slate-900 border border-slate-800 font-mono text-[11px] text-slate-200 space-y-1">
+            <div><strong class="text-sky-300">Joins:</strong> <code class="text-emerald-300">fact_order</code> &rarr; <code class="text-emerald-300">fact_order_item</code> &rarr; <code class="text-emerald-300">dim_date</code></div>
+            <div><strong class="text-sky-300">Metrics:</strong> <code class="text-slate-100">COUNT(order_id)</code>, <code class="text-slate-100">SUM(price)</code>, <code class="text-slate-100">AOV = SUM(price) / COUNT(DISTINCT order_id)</code></div>
+          </div>
+        </div>
+
+        <!-- HYPOTHESIS 3 & 4 -->
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sky-300">H3 &amp; H4: Category Mix &amp; Real Discounts</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30">Pricing &amp; Catalog</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed">
+            <strong>Question:</strong> Did seller discounting drive category shift, or was growth organic?
+          </p>
+          <div class="p-2.5 rounded bg-slate-900 border border-slate-800 font-mono text-[11px] text-slate-200 space-y-1">
+            <div><strong class="text-sky-300">Joins:</strong> <code class="text-emerald-300">fact_order_item</code> &rarr; <code class="text-emerald-300">dim_product</code> &rarr; <code class="text-emerald-300">dim_date</code></div>
+            <div><strong class="text-sky-300">Metrics:</strong> <code class="text-slate-100">price_ratio = (event_med - baseline_med) / baseline_med</code>, Category Share %</div>
+          </div>
+        </div>
+
+        <!-- HYPOTHESIS 5 -->
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-emerald-300">H5: New Customer Acquisition vs. Repeat</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Customer Cohorts</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed">
+            <strong>Question:</strong> Did Black Friday attract first-time shoppers or re-engage existing buyers?
+          </p>
+          <div class="p-2.5 rounded bg-slate-900 border border-slate-800 font-mono text-[11px] text-slate-200 space-y-1">
+            <div><strong class="text-sky-300">Joins:</strong> <code class="text-emerald-300">fact_order</code> &rarr; <code class="text-emerald-300">dim_customer</code> &rarr; <code class="text-emerald-300">dim_date</code></div>
+            <div><strong class="text-sky-300">Logic:</strong> <code class="text-slate-100">is_new_customer = WHEN(order_purchase_timestamp == global_first_order_ts)</code></div>
+          </div>
+        </div>
+
+        <!-- HYPOTHESIS 6 & 7 -->
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-violet-300">H6 &amp; H7: Logistics Delay &amp; Sentiment Impact</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-400/30">Fulfillment &amp; NPS</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed">
+            <strong>Question:</strong> Did shipping bottlenecks cause post-event customer satisfaction score drops?
+          </p>
+          <div class="p-2.5 rounded bg-slate-900 border border-slate-800 font-mono text-[11px] text-slate-200 space-y-1">
+            <div><strong class="text-sky-300">Joins:</strong> <code class="text-emerald-300">fact_order</code> &rarr; <code class="text-emerald-300">fact_review</code> (via <code class="text-slate-100">order_date_key</code>) &rarr; <code class="text-emerald-300">dim_date</code></div>
+            <div><strong class="text-sky-300">Metrics:</strong> <code class="text-slate-100">delivery_delay_days = delivered_date - estimated_date</code>, AVG(review_score)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TECHNICAL KEY DEFINITIONS & BOUNDARIES -->
+    <section id="box-key-definitions" data-jump-box="Key Architecture" aria-label="Technical Key Definitions & Boundaries" class="rounded-2xl border border-sky-400/45 bg-slate-900/85 backdrop-blur-md p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-sky-400/30">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-key text-sky-400"></i>
+            <span>Key Architecture &amp; Boundary Rules</span>
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Defines custom primary/foreign key mechanics and explicit temporal boundaries enforced in the Gold layer.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-mono w-fit">
+          Schema Mechanics
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+        <div class="rounded-xl bg-slate-950/90 border border-amber-400/45 p-3.5 space-y-1.5">
+          <div class="font-mono font-bold text-amber-300 uppercase">Composite Primary Keys</div>
+          <p class="text-slate-200 leading-relaxed">
+            Primary keys composed of multiple columns to represent item-level or transaction-level grain uniquely:
+          </p>
+          <ul class="space-y-1 text-slate-300 font-mono text-[11px] pt-1">
+            <li>• <code class="text-amber-200">fact_order_item</code>: <code class="text-slate-100">(order_id, order_item_id)</code></li>
+            <li>• <code class="text-amber-200">fact_payments</code> (Silver): <code class="text-slate-100">(order_id, payment_sequential)</code></li>
+          </ul>
+        </div>
+
+        <div class="rounded-xl bg-slate-950/90 border border-sky-400/45 p-3.5 space-y-1.5">
+          <div class="font-mono font-bold text-sky-300 uppercase">Derived Foreign Keys</div>
+          <p class="text-slate-200 leading-relaxed">
+            Foreign keys that do not exist in raw CSVs but are engineered during Silver/Gold transformation:
+          </p>
+          <ul class="space-y-1 text-slate-300 font-mono text-[11px] pt-1">
+            <li>• <code class="text-sky-200">order_date_key</code>: Synthesized from <code class="text-slate-100">order_purchase_timestamp</code> &rarr; <code class="text-slate-100">YYYYMMDD</code> integer.</li>
+            <li>• <code class="text-sky-200">customer_key</code>: Joined via <code class="text-slate-100">customer_unique_id</code>.</li>
+          </ul>
+        </div>
+
+        <div class="rounded-xl bg-slate-950/90 border border-emerald-400/45 p-3.5 space-y-1.5">
+          <div class="font-mono font-bold text-emerald-300 uppercase">Natural vs. Surrogate Keys</div>
+          <p class="text-slate-200 leading-relaxed">
+            Olist uses UUID strings as natural keys. Gold dimensions convert natural keys to integer surrogate keys (<code class="text-emerald-200">customer_key</code>, <code class="text-emerald-200">product_key</code>, <code class="text-emerald-200">seller_key</code>) for high-performance Direct Lake joins.
+          </p>
+        </div>
+
+        <div class="rounded-xl bg-slate-950/90 border border-rose-400/45 p-3.5 space-y-1.5">
+          <div class="font-mono font-bold text-rose-300 uppercase">Explicit Scope Boundaries</div>
+          <p class="text-slate-200 leading-relaxed">
+            Restricted explicitly to <strong>2017 Black Friday</strong> (24 Nov 2017) vs. symmetric non-event controls. 2016 data is near-empty and 2018 cuts off before November. <code class="text-rose-200">dim_geolocation</code> was dropped to prevent coordinate double count.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATA ARCHITECTURE RECTIFICATION LEDGER (INITIAL FLAWS VS RECTIFIED FIXES) -->
+    <section id="box-rectification-ledger" data-jump-box="Rectification Ledger" aria-label="Data Architecture Rectification Ledger" class="rounded-2xl border border-orange-400/45 bg-slate-900/85 backdrop-blur-md p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-orange-400/30">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-wrench text-orange-400"></i>
+            <span>Architecture Rectification Ledger: Initial Flaws vs. Production Fixes</span>
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Documents naive Olist modeling mistakes, their analytical impact, and the production fixes applied in this schema.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/40 text-orange-300 text-xs font-mono w-fit">
+          Design Decisions
+        </span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/90">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-900/90 text-slate-300 font-mono border-b border-slate-800">
+              <th class="p-3 w-1/5">Domain</th>
+              <th class="p-3 w-1/4 text-rose-300">Initial Flaw / Naive Approach</th>
+              <th class="p-3 w-1/4 text-emerald-300">Rectified Production Design</th>
+              <th class="p-3 text-sky-300">Analytical &amp; Business Impact</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80 text-slate-200">
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-amber-300">Customer Identity</td>
+              <td class="p-3 text-slate-300">Keyed on per-order <code class="text-rose-300">customer_id</code> (~99.4k rows).</td>
+              <td class="p-3 text-slate-200">Keyed on true human entity <code class="text-emerald-300">customer_unique_id</code> (~96.1k entities). Evaluated first purchase timestamp globally across all orders.</td>
+              <td class="p-3 text-slate-300">Prevents false ~100% new-customer rate calculation on repeat buyers.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-amber-300">Pricing &amp; Discounts</td>
+              <td class="p-3 text-slate-300">Assumed a raw <code class="text-rose-300">discount_rate</code> column existed or invented arbitrary discount figures.</td>
+              <td class="p-3 text-slate-200">Derived mathematically by comparing item event price against that product's own non-event median baseline price (<code class="text-emerald-300">price_ratio &le; -0.05</code>).</td>
+              <td class="p-3 text-slate-300">Eliminates fabricated discount metrics; reflects true seller pricing strategy.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-amber-300">Review Sentiment Lag</td>
+              <td class="p-3 text-slate-300">Aggregated reviews by <code class="text-rose-300">review_creation_date</code>.</td>
+              <td class="p-3 text-slate-200">Joined <code class="text-emerald-300">fact_review</code> to <code class="text-emerald-300">dim_date</code> via <code class="text-emerald-300">order_date_key</code> derived from <code class="text-slate-100">order_purchase_timestamp</code>.</td>
+              <td class="p-3 text-slate-300">Eliminates delivery lag distortion (which pushed post-event review drops into mid-December); attributes score to purchase date.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-amber-300">Multi-Table double counting</td>
+              <td class="p-3 text-slate-300">Joined 1:N <code class="text-rose-300">order_payments</code> and 1:N <code class="text-rose-300">order_items</code> directly onto orders in a single flat table.</td>
+              <td class="p-3 text-slate-200">Split into distinct facts: <code class="text-emerald-300">fact_order</code> (1:1 order grain) and <code class="text-emerald-300">fact_order_item</code> (1:N item grain). Payments aggregated per <code class="text-emerald-300">order_id</code> prior to joining.</td>
+              <td class="p-3 text-slate-300">Prevents silent 2x–5x revenue multiplication caused by voucher/installment double counting.</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-amber-300">Time-Series Scope</td>
+              <td class="p-3 text-slate-300">Attempted multi-year event trends across 2016–2018 without checking data completeness.</td>
+              <td class="p-3 text-slate-200">Restricted event analysis strictly to 24 Nov 2017 Black Friday vs. symmetric 4-week control windows.</td>
+              <td class="p-3 text-slate-300">Eliminates distorted baselines from incomplete 2016/2018 records.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING UP / DOWN BOX STEPPER -->
+  <div class="box-stepper" role="group" aria-label="Jump between boxes">
+    <button type="button" id="btn-box-up" class="box-stepper-btn" onclick="jumpBox(-1)" title="Previous box" aria-label="Previous box">
+      <i class="fa-solid fa-chevron-up text-xs"></i>
+    </button>
+    <span id="box-stepper-counter" class="box-stepper-label" title="Current box">1/6</span>
+    <button type="button" id="btn-box-down" class="box-stepper-btn" onclick="jumpBox(1)" title="Next box" aria-label="Next box">
+      <i class="fa-solid fa-chevron-down text-xs"></i>
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="max-w-7xl mx-auto w-full pt-4 mt-6 border-t border-slate-700/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-300 font-mono">
+    <span>Olist Data Engineering Case Study · Page 2 of 7</span>
+    <span>Group 2 · Error404</span>
+  </footer>
+
+  <script>
+    (function () {
+      const stage = document.getElementById('galaxy-stage');
+      if (!stage) return;
+
+      const nodes = Array.from(stage.querySelectorAll('[data-gs-node]'));
+      const edges = Array.from(stage.querySelectorAll('[data-edge]'));
+      let pinnedNode = null;
+
+      function clearHighlights() {
+        stage.classList.remove('has-focus');
+        nodes.forEach((n) => n.classList.remove('is-linked'));
+        edges.forEach((e) => e.classList.remove('is-active-link'));
+      }
+
+      function highlightNode(targetNode) {
+        clearHighlights();
+        if (!targetNode) return;
+
+        stage.classList.add('has-focus');
+        const linkedNames = (targetNode.dataset.links || '').split(',').map((s) => s.trim()).filter(Boolean);
+        const activeEdgeKeys = (targetNode.dataset.edges || '').split(',').map((s) => s.trim()).filter(Boolean);
+
+        nodes.forEach((n) => {
+          if (linkedNames.includes(n.dataset.gsNode)) {
+            n.classList.add('is-linked');
+          }
+        });
+
+        edges.forEach((pill) => {
+          const pillEdges = (pill.dataset.edge || '').split(',').map((s) => s.trim());
+          if (pillEdges.some((k) => activeEdgeKeys.includes(k))) {
+            pill.classList.add('is-active-link');
+          }
+        });
+      }
+
+      function setPinned(nodeToPin) {
+        nodes.forEach((n) => n.classList.remove('is-pinned'));
+        if (pinnedNode === nodeToPin) {
+          pinnedNode = null;
+          clearHighlights();
+          return;
+        }
+        pinnedNode = nodeToPin;
+        pinnedNode.classList.add('is-pinned');
+        highlightNode(pinnedNode);
+      }
+
+      nodes.forEach((node) => {
+        node.addEventListener('mouseenter', () => {
+          if (!pinnedNode) highlightNode(node);
+        });
+        node.addEventListener('mouseleave', () => {
+          if (!pinnedNode) clearHighlights();
+        });
+        node.addEventListener('focusin', () => {
+          if (!pinnedNode) highlightNode(node);
+        });
+        node.addEventListener('focusout', () => {
+          if (!pinnedNode) clearHighlights();
+        });
+        node.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setPinned(node);
+        });
+      });
+
+      document.addEventListener('click', () => {
+        if (pinnedNode) {
+          pinnedNode = null;
+          nodes.forEach((n) => n.classList.remove('is-pinned'));
+          clearHighlights();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && pinnedNode) {
+          pinnedNode = null;
+          nodes.forEach((n) => n.classList.remove('is-pinned'));
+          clearHighlights();
+        }
+      });
+    })();
+
+    /* Floating Up / Down Box Stepper Logic */
+    (function () {
+      const jumpBoxes = Array.from(document.querySelectorAll("[data-jump-box]"));
+      let activeBoxIndex = 0;
+
+      function updateStepperUI() {
+        const counterEl = document.getElementById("box-stepper-counter");
+        const upBtn = document.getElementById("btn-box-up");
+        const downBtn = document.getElementById("btn-box-down");
+        if (!jumpBoxes.length) return;
+        if (counterEl) {
+          counterEl.textContent = `${activeBoxIndex + 1}/${jumpBoxes.length}`;
+          counterEl.title = jumpBoxes[activeBoxIndex].getAttribute("data-jump-box") || "";
+        }
+        if (upBtn) upBtn.disabled = activeBoxIndex <= 0;
+        if (downBtn) downBtn.disabled = activeBoxIndex >= jumpBoxes.length - 1;
+      }
+
+      function syncActiveBoxFromScroll() {
+        if (!jumpBoxes.length) return;
+        const scrollPos = window.scrollY + 140;
+        let currentIdx = 0;
+        jumpBoxes.forEach((box, idx) => {
+          if (box.offsetTop <= scrollPos) {
+            currentIdx = idx;
+          }
+        });
+        activeBoxIndex = currentIdx;
+        updateStepperUI();
+      }
+
+      window.jumpBox = function (delta) {
+        if (!jumpBoxes.length) return;
+        const nextIdx = Math.min(Math.max(activeBoxIndex + delta, 0), jumpBoxes.length - 1);
+        activeBoxIndex = nextIdx;
+        updateStepperUI();
+        jumpBoxes[nextIdx].scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+
+      window.addEventListener("scroll", syncActiveBoxFromScroll, { passive: true });
+      updateStepperUI();
+    })();
+  </script>
+</body>
+</html>

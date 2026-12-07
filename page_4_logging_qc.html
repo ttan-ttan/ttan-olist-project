@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olist Data Engineering Project — Logging, Observability &amp; Quality Assurance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-image:
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.58), rgba(15, 23, 42, 0.72)),
+        url('background2.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* Distinct colored glass surfaces per section */
+    .qa-framework-card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.86), rgba(30, 41, 59, 0.78));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      box-shadow: 0 18px 36px -12px rgba(2, 6, 23, 0.75);
+    }
+
+    .local-assurance-card {
+      background: linear-gradient(145deg, rgba(12, 26, 46, 0.88), rgba(15, 23, 42, 0.84));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 18px 36px -12px rgba(2, 6, 23, 0.78);
+    }
+
+    .incident-case-card {
+      background: linear-gradient(135deg, rgba(45, 16, 26, 0.82), rgba(15, 23, 42, 0.85));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(244, 63, 94, 0.48);
+      box-shadow: 0 16px 32px -12px rgba(2, 6, 23, 0.75);
+    }
+
+    .glass-slide-card {
+      background: linear-gradient(145deg, rgba(30, 22, 12, 0.85), rgba(15, 23, 42, 0.86));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 18px 36px -12px rgba(2, 6, 23, 0.78);
+    }
+
+    .eval-gap-card {
+      background: linear-gradient(145deg, rgba(36, 26, 12, 0.84), rgba(15, 23, 42, 0.86));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 18px 36px -12px rgba(2, 6, 23, 0.78);
+    }
+
+    /* Interactive Tab Button styling & animations */
+    @keyframes subtlePulseHint {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.28); }
+      50% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+    }
+
+    @keyframes contentFadeSlide {
+      0% {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .qc-tab-btn {
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.2s ease,
+                  border-color 0.2s ease,
+                  box-shadow 0.25s ease,
+                  color 0.2s ease;
+      animation: subtlePulseHint 2.8s infinite;
+    }
+
+    .qc-tab-btn:hover {
+      transform: translateY(-2px) scale(1.015);
+      border-color: rgba(56, 189, 248, 0.85);
+      background-color: rgba(14, 165, 233, 0.18);
+      box-shadow: 0 8px 20px -6px rgba(56, 189, 248, 0.45);
+    }
+
+    .qc-tab-btn:active {
+      transform: translateY(0px) scale(0.985);
+    }
+
+    .qc-tab-btn.is-active {
+      animation: none;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(249, 115, 22, 0.22));
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45), 0 10px 24px -6px rgba(14, 165, 233, 0.55);
+    }
+
+    .tab-content-animate {
+      animation: contentFadeSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    pre.code-clean-box,
+    pre.mini-code-box {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      tab-size: 4;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Floating Up / Down Box Stepper */
+    .box-stepper {
+      position: fixed;
+      right: 16px;
+      bottom: 24px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.65);
+    }
+
+    .box-stepper-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .box-stepper-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.7);
+      transform: scale(1.05);
+    }
+
+    .box-stepper-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .box-stepper-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      color: #cbd5e1;
+      padding: 1px 4px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
+
+  <!-- TOP NAV HEADER -->
+  <header class="max-w-7xl mx-auto w-full pb-4 mb-5 border-b border-slate-700/70">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <a href="page_1_executive_summary.html" class="flex items-center gap-3.5 group focus:outline-none focus:ring-2 focus:ring-orange-400 rounded-xl p-1 -ml-1 transition">
+        <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-400/40 flex items-center justify-center text-orange-400 group-hover:bg-orange-500/25 transition shrink-0">
+          <i class="fa-solid fa-clipboard-check text-lg"></i>
+        </div>
+        <div>
+          <span class="block text-lg sm:text-xl font-bold text-white group-hover:text-orange-300 transition tracking-tight">
+            Olist Data Engineering Project
+          </span>
+          <span class="block text-xs sm:text-sm text-slate-300">
+            Pipeline Observability &amp; Data Quality Assurance
+          </span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary Page Navigation" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <a href="page_1_executive_summary.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">1. Overview</a>
+        <a href="page_2_data_model.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">2. Data Model</a>
+        <a href="page_3_etl_process.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">3. ETL Process</a>
+        <a href="page_4_logging_qc.html" aria-current="page" class="px-3 py-1.5 rounded-lg bg-orange-500 text-slate-950 font-semibold text-xs shadow-sm transition">4. Logging &amp; QC</a>
+        <a href="page_5_cicd_pivot.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">5. CI/CD Pivot</a>
+        <a href="page_6_analysis_viz.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">6. Analysis &amp; Viz</a>
+        <a href="page_7_challenges_summary.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">7. Challenges &amp; Summary</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto w-full flex-1 space-y-6">
+
+    <!-- 1. QUALITY ASSURANCE FRAMEWORK SECTION -->
+    <section id="box-1-framework" data-jump-box="Framework" aria-label="Quality Assurance Framework" class="qa-framework-card rounded-2xl p-5 sm:p-6 scroll-mt-6">
+      <div class="flex flex-col lg:flex-row items-start justify-between gap-6">
+        <div class="space-y-3 flex-1">
+          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            <i class="fa-solid fa-shield-halved"></i>
+            Automated Quality Gates, Quarantine &amp; Observability
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-100 leading-relaxed">
+            Data quality is layered across local development, cloud execution, and centralized logging to detect abnormalities across cleaning, validation, and Gold promotion.
+          </p>
+
+          <ul class="space-y-2.5 pt-1 text-xs sm:text-sm">
+            <li class="flex items-start gap-2.5">
+              <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40 font-mono text-[11px] font-bold shrink-0 mt-0.5">
+                Level 1
+              </span>
+              <span class="text-slate-200 leading-relaxed">
+                <strong class="text-sky-300">Local Clean, Validate &amp; Pytest:</strong> Tests <code class="text-sky-200">customer_unique_id</code> grain, payment rollup/installments, <code class="text-sky-200">validate_*.py</code> contracts, and regex safety in VS Code.
+              </span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 font-mono text-[11px] font-bold shrink-0 mt-0.5">
+                Level 2
+              </span>
+              <span class="text-slate-200 leading-relaxed">
+                <strong class="text-amber-300">Fabric Profiling &amp; DQ Quarantine:</strong> <code class="text-amber-200">Data_Profiling.Notebook</code> diagnoses live tables while <code class="text-amber-200">Dynamic_DQ.Notebook</code> quarantines invalid rows to <code class="text-amber-200">dbo.dq_invalid_row_logs</code>.
+              </span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-mono text-[11px] font-bold shrink-0 mt-0.5">
+                Level 3
+              </span>
+              <span class="text-slate-200 leading-relaxed">
+                <strong class="text-emerald-300">Observability &amp; Circuit Breaker:</strong> Appends audit metrics to <code class="text-emerald-200">dbo.pipeline_audit_log</code> and <code class="text-emerald-200">dbo.dq_summary</code>, halting Gold if row drop exceeds threshold.
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- RIGHT STACKED METRIC CARDS -->
+        <div class="w-full lg:w-64 flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+          <div class="flex-1 bg-slate-950/80 border border-amber-500/40 rounded-xl p-4 text-center">
+            <div class="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">QUARANTINE POLICY</div>
+            <div class="text-base font-bold text-amber-300">Dead-Letter Queue</div>
+            <div class="text-[11px] text-slate-400 mt-1">Isolates invalid rows to audit tables</div>
+          </div>
+          <div class="flex-1 bg-slate-950/80 border border-emerald-500/40 rounded-xl p-4 text-center">
+            <div class="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">AUDIT COVERAGE</div>
+            <div class="text-xl font-extrabold text-emerald-400">100% / 9 Datasets</div>
+            <div class="text-[11px] text-slate-400 mt-1">1,542,411 raw rows tracked</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INTERACTIVE 3-TAB CODE & WALKTHROUGH SECTION -->
+    <section id="box-2-qc-explorer" data-jump-box="QC Explorer" aria-label="Interactive Quality Assurance Code Explorer" class="local-assurance-card rounded-2xl p-5 sm:p-6 space-y-5 scroll-mt-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-sky-400/25">
+        <div class="space-y-1">
+          <h2 id="active-qc-heading" class="text-lg sm:text-xl font-bold text-white pt-1">
+            1. Local Assurance — Cleaning, Validation &amp; PySpark Unit Tests
+          </h2>
+          <p id="active-qc-subtitle" class="text-xs sm:text-sm text-slate-300">
+            Deep-dive into e-commerce grain traps, clean vs. validate separation, and why hard assertions run in local Pytest before cloud execution.
+          </p>
+        </div>
+
+        <!-- 3 OBVIOUS INTERACTIVE TABS -->
+        <div role="tablist" aria-label="Assurance Layer Tabs" class="grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
+          <button
+            type="button"
+            role="tab"
+            id="qc-tab-local"
+            aria-selected="true"
+            onclick="selectQcTab('local')"
+            class="qc-tab-btn is-active px-3.5 py-2.5 rounded-xl border border-sky-400/50 bg-slate-900/90 text-left flex items-center gap-2.5 text-xs font-semibold text-sky-200"
+          >
+            <span class="w-6 h-6 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0">
+              <i class="fa-solid fa-laptop-code text-[11px]"></i>
+            </span>
+            <div>
+              <span class="block leading-tight">1. Local Assurance</span>
+              <span class="block text-[10px] font-mono text-sky-300/80">Clean, Validate &amp; Pytest</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="qc-tab-fabric"
+            aria-selected="false"
+            onclick="selectQcTab('fabric')"
+            class="qc-tab-btn px-3.5 py-2.5 rounded-xl border border-slate-600/80 bg-slate-900/85 text-left flex items-center gap-2.5 text-xs font-semibold text-slate-200"
+          >
+            <span class="w-6 h-6 rounded-lg bg-orange-500/20 border border-orange-400/40 flex items-center justify-center text-orange-300 shrink-0">
+              <i class="fa-solid fa-cloud-bolt text-[11px]"></i>
+            </span>
+            <div>
+              <span class="block leading-tight">2. Fabric Cloud Quality</span>
+              <span class="block text-[10px] font-mono text-amber-300/80">Profiling &amp; DLQ</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="qc-tab-audit"
+            aria-selected="false"
+            onclick="selectQcTab('audit')"
+            class="qc-tab-btn px-3.5 py-2.5 rounded-xl border border-slate-600/80 bg-slate-900/85 text-left flex items-center gap-2.5 text-xs font-semibold text-slate-200"
+          >
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+              <i class="fa-solid fa-clipboard-list text-[11px]"></i>
+            </span>
+            <div>
+              <span class="block leading-tight">3. Observability &amp; Audit</span>
+              <span class="block text-[10px] font-mono text-emerald-300/80">Logs &amp; Breaker</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- ANIMATED CONTENT WRAPPER -->
+      <div id="qc-animated-panel" class="tab-content-animate space-y-5">
+        <!-- 3 SUMMARY BOXES SHIFTED UP BEFORE CODE -->
+        <div id="qc-notes-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+
+        <!-- CODE & WALKTHROUGH GRID -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <!-- LEFT CODE BOX -->
+          <div class="rounded-xl border border-sky-400/45 bg-slate-950/95 overflow-hidden flex flex-col">
+            <div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-900 border-b border-slate-800 text-xs font-mono">
+              <span id="qc-code-label" class="text-sky-300 font-semibold">VS Code: src/clean_*.py, src/validate_*.py &amp; tests/test_*.py</span>
+              <span class="text-[11px] text-slate-400">PySpark / SQL</span>
+            </div>
+            <pre id="qc-code-box" class="code-clean-box p-4 text-xs text-slate-100 leading-relaxed flex-1"></pre>
+          </div>
+
+          <!-- RIGHT EXECUTION WALKTHROUGH & SPECIFIC LOG POINTS -->
+          <div class="rounded-xl border border-emerald-400/40 bg-slate-950/90 overflow-hidden flex flex-col">
+            <div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-900 border-b border-slate-800 text-xs font-mono">
+              <span id="qc-walkthrough-label" class="text-emerald-300 font-semibold">Walkthrough: Clean vs. Validate &amp; Interview Deep-Dive</span>
+              <span class="text-[11px] text-slate-400">Stage Behavior</span>
+            </div>
+            <div id="qc-steps-container" class="p-4 space-y-3 flex-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. KEY INCIDENT CASE STUDY CARD -->
+    <section id="box-3-incident" data-jump-box="Incident" aria-label="Regex Whitespace Incident Case Study" class="incident-case-card rounded-2xl p-5 sm:p-6 space-y-3 scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-rose-500/30">
+        <h2 class="text-base sm:text-lg font-bold text-rose-200 flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300 shrink-0">
+            <i class="fa-solid fa-bug-slash text-sm"></i>
+          </span>
+          <span>Key Incident Case Study: The Regex Whitespace Bug (&gt;50% Data Drop Prevented)</span>
+        </h2>
+        <span class="px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-mono w-fit">
+          Caught via Row-Count Audit
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
+        <div class="bg-slate-950/65 rounded-xl p-3.5 border border-rose-500/25 space-y-1.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-rose-300">What Happened (&gt;50% Drop)</div>
+          <p>
+            When sanitizing multi-line review text and address strings, an overly broad regex (<code class="text-rose-300">r"\s+"</code>) matched regular spaces between words—not just line breaks. That altered word spacing and caused downstream validation/non-empty checks to reject or drop over <strong>50% of records</strong> in Silver.
+          </p>
+        </div>
+        <div class="bg-slate-950/65 rounded-xl p-3.5 border border-emerald-500/25 space-y-1.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Investigation &amp; Resolution</div>
+          <p>
+            Comparing <code class="text-emerald-300">before_clean</code> vs. <code class="text-emerald-300">after_silver</code> in <code class="text-emerald-300">dbo.pipeline_audit_log</code> immediately surfaced the sharp count drop. We narrowed the regex to target line breaks only (<code class="text-emerald-300">r"[\r\n]+"</code>), preserving spaces between words, and added a local pytest guard.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DATASET CLEANING, ASSURANCE & LOGGING SUMMARY TABLE -->
+    <section id="box-4-datasets" data-jump-box="Datasets" class="glass-slide-card rounded-2xl p-5 border border-amber-500/40 bg-amber-950/15 shadow-lg space-y-3 scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-amber-500/25 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-table-list text-amber-400"></i>
+            Dataset Cleaning, Assurance &amp; Logging Summary
+          </h2>
+          <p class="text-xs text-slate-300 mt-0.5">
+            Raw vs. Gold row volume, hypothesis scope alignment, and what was cleaned/logged vs. lightly handled.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 self-start">
+          <span class="px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-mono">
+            9 Datasets
+          </span>
+          <span class="px-2.5 py-1 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-200 text-xs font-mono">
+            Total Raw: 1,542,411 Rows
+          </span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-950/75">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-900/95 text-amber-200 font-mono border-b border-slate-700/90">
+              <th class="p-3">Dataset</th>
+              <th class="p-3">Raw Rows</th>
+              <th class="p-3">Gold / Output Rows</th>
+              <th class="p-3">Cleaned, Validated &amp; Logged</th>
+              <th class="p-3">Lighter / Untouched Scope (Hypothesis Fit)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/90 text-slate-200">
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-emerald-300">orders</td>
+              <td class="p-3 font-mono">99,441</td>
+              <td class="p-3 font-mono text-slate-300">~99,441 <span class="text-[11px] text-slate-400">(Gold fact orders)</span></td>
+              <td class="p-3">Timestamp casting, status trim/lowercase, stage count logging &amp; Gold fact checks</td>
+              <td class="p-3">Core hypothesis anchor (volume, AOV, delivery delay); non-deliverable/future timestamps filtered per rule</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-emerald-300">order_items</td>
+              <td class="p-3 font-mono">112,650</td>
+              <td class="p-3 font-mono text-slate-300">~112,650 <span class="text-[11px] text-slate-400">(Gold fact / item agg)</span></td>
+              <td class="p-3">ID trim, numeric casting (<code>price</code>, <code>freight_value</code>), non-negative checks</td>
+              <td class="p-3">Used for order value, baseline pricing &amp; event comparison; secondary fields rolled up</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-sky-300">customers</td>
+              <td class="p-3 font-mono">99,441</td>
+              <td class="p-3 font-mono text-slate-300">&lt; 99,441 <span class="text-[11px] text-slate-400">(unique customer grain)</span></td>
+              <td class="p-3">City/state standardization, zip checks, <code>customer_unique_id</code> mapping &amp; first order date</td>
+              <td class="p-3">Deduplicated to unique customer grain for repeat vs. new buyer / cohort checks</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-violet-300">payments</td>
+              <td class="p-3 font-mono">103,886</td>
+              <td class="p-3 font-mono text-slate-300">~103,886 <span class="text-[11px] text-slate-400">(or rolled up per order)</span></td>
+              <td class="p-3">String trim/lowercase, numeric casting, <code>0</code> credit-card installments &rarr; <code>1</code>, validation</td>
+              <td class="p-3">Lighter treatment on payment splits/installments; kept <code>not_defined</code> by default unless dropped</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-amber-300">reviews</td>
+              <td class="p-3 font-mono">99,224</td>
+              <td class="p-3 font-mono text-slate-300">&le; 99,224 <span class="text-[11px] text-slate-400">(valid score/dates)</span></td>
+              <td class="p-3">Linebreak flatten (<code>[\r\n]+</code>), score <code>1..5</code> &amp; date checks, comment flags, DLQ logging</td>
+              <td class="p-3">No deep NLP/text normalization or translation; focused on scores &amp; review timing</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-amber-300">products</td>
+              <td class="p-3 font-mono">32,951</td>
+              <td class="p-3 font-mono text-slate-300">32,951 <span class="text-[11px] text-slate-400">(dim_product grain)</span></td>
+              <td class="p-3">Typo fixes (<code>lenght</code> &rarr; <code>length</code>), int casting, category normalization &amp; Silver/Gold checks</td>
+              <td class="p-3">No heavy imputation or outlier trimming on weights/dimensions/photo counts</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-sky-300">sellers</td>
+              <td class="p-3 font-mono">3,095</td>
+              <td class="p-3 font-mono text-slate-300">&le; 3,095 <span class="text-[11px] text-slate-400">(valid zip/state)</span></td>
+              <td class="p-3">City/state casing standardization, zip prefix validation &amp; basic formatting</td>
+              <td class="p-3">Secondary role outside primary Black Friday demand/pricing hypothesis</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-sky-300">geolocation</td>
+              <td class="p-3 font-mono">1,000,163</td>
+              <td class="p-3 font-mono text-slate-300">Not in core Gold</td>
+              <td class="p-3">Tracked in Bronze/Silver pipeline &amp; rowcount/audit checks</td>
+              <td class="p-3">Minimal cleaning / not wired into core Gold star schema (avoids multi-point coordinate bloat)</td>
+            </tr>
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="p-3 font-mono font-semibold text-sky-300">category_translation</td>
+              <td class="p-3 font-mono">71</td>
+              <td class="p-3 font-mono text-slate-300">Joined into dim</td>
+              <td class="p-3">Category key normalization, missing category patches &amp; duplicate removal</td>
+              <td class="p-3">Lookup helper table used for English category labels rather than standalone Gold fact</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="bg-slate-900/95 text-sky-200 font-mono font-semibold border-t-2 border-sky-500/40">
+              <td class="p-3">TOTAL RAW HANDLED</td>
+              <td class="p-3">1,542,411</td>
+              <td class="p-3 text-slate-300">Varies by table/filter</td>
+              <td class="p-3 text-slate-200 font-sans font-normal" colspan="2">
+                All 9 raw Olist tables ingested and tracked across stages; strict cleaning focused on hypothesis-critical tables.
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. DATA ENGINEERING EVALUATION: IMPLEMENTED VS. BEST PRACTICE GAPS -->
+    <section id="box-5-gaps" data-jump-box="Best Practices" aria-label="Data Engineering Best Practices and Gap Analysis" class="eval-gap-card rounded-2xl p-5 sm:p-6 space-y-4 scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-amber-500/30">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-scale-balanced text-amber-400"></i>
+            <span>Data Engineering Evaluation: Implemented Measures vs. Enterprise Best Practice Gaps</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Stage-by-stage review of what was built in this pipeline alongside concrete code patterns for enterprise best-practice gaps.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-mono w-fit">
+          Architecture Review
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <article class="rounded-xl bg-slate-950/85 border border-orange-500/40 p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="text-sm font-bold text-orange-300">1. Bronze Ingestion</h3>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-orange-500/15 text-orange-200 border border-orange-400/30">Raw Landing</span>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-semibold text-emerald-400">Implemented: Raw string ingestion &amp; pre-clean count log</div>
+            <pre class="mini-code-box p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-200 leading-snug">df_raw = (spark.read.option("header", True)
+    .option("multiLine", True).csv(src_path))
+log_stage_audit(spark, ds, "before_clean", df_raw.count())</pre>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-semibold text-amber-300">Best Practice Gap: Source file checksum &amp; schema drift guard</div>
+            <pre class="mini-code-box p-2.5 rounded-lg bg-slate-900 border border-amber-500/30 text-[11px] text-slate-200 leading-snug">file_hash = hashlib.sha256(open(local_csv, "rb").read()).hexdigest()
+assert set(expected_cols).issubset(df_raw.columns), "Schema drift detected"</pre>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-slate-950/85 border border-sky-500/40 p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="text-sm font-bold text-sky-300">2. Silver Cleaning &amp; Validation</h3>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-200 border border-sky-400/30">DQ &amp; Quarantine</span>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-semibold text-emerald-400">Implemented: Linebreak regex fix, validate_*.py &amp; DLQ quarantine</div>
+            <pre class="mini-code-box p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-200 leading-snug">df_clean_txt = df.withColumn(
+    "comment", F.regexp_replace("comment", r"[\r\n]+", " ")
+)
+df_bad.write.format("delta").mode("append").saveAsTable("dbo.dq_invalid_row_logs")</pre>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-semibold text-amber-300">Best Practice Gap: Declarative DQ suite (Great Expectations / Soda)</div>
+            <pre class="mini-code-box p-2.5 rounded-lg bg-slate-900 border border-amber-500/30 text-[11px] text-slate-200 leading-snug">ge_df.expect_column_values_to_be_between("review_score", min_value=1, max_value=5)
+ge_df.expect_column_values_to_not_be_null("customer_unique_id")</pre>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-slate-950/85 border border-amber-500/40 p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="text-sm font-bold text-amber-300">3. Gold Modeling</h3>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/30">Star Schema</span>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-semibold text-emerald-400">Implemented: Hard FK/key guard &amp; non-event median pricing</div>
+            <pre class="mini-code-box p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-200 leading-snug">null_keys = fact_df.filter(F.col("customer_key").isNull()).count()
+if null_keys &gt; 0:
+    raise ValueError(f"Found {null_keys} null customer_key rows")</pre>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-semibold text-amber-300">Best Practice Gap: SCD Type 2 history tracking on dimensions</div>
+            <pre class="mini-code-box p-2.5 rounded-lg bg-slate-900 border border-amber-500/30 text-[11px] text-slate-200 leading-snug">MERGE INTO dbo.dim_customer AS target
+USING staged_updates AS src
+ON target.customer_unique_id = src.customer_unique_id AND target.is_current = true
+WHEN MATCHED AND target.city &lt;&gt; src.city THEN UPDATE SET target.is_current = false</pre>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-slate-950/85 border border-emerald-500/40 p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="text-sm font-bold text-emerald-300">4. Observability &amp; Alerting</h3>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-400/30">Audit &amp; Gates</span>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-semibold text-emerald-400">Implemented: Delta audit log &amp; loss circuit breaker</div>
+            <pre class="mini-code-box p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-200 leading-snug">drop_pct = (before_cnt - after_cnt) / max(before_cnt, 1) * 100
+dq_pass = (drop_pct &lt;= 10.0) and (after_cnt &gt; 0)
+log_stage_audit(spark, ds, "after_DQ", after_cnt, "PASS" if dq_pass else "FAIL")</pre>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-semibold text-amber-300">Best Practice Gap: Automated Webhook / Teams / Slack alerting</div>
+            <pre class="mini-code-box p-2.5 rounded-lg bg-slate-900 border border-amber-500/30 text-[11px] text-slate-200 leading-snug">if not dq_pass:
+    requests.post(webhook_url, json={
+        "text": f"DQ Alert: {ds} failed gate (drop={drop_pct:.1f}%)"
+    }, timeout=5)</pre>
+          </div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING UP / DOWN BOX STEPPER -->
+  <div class="box-stepper" role="group" aria-label="Jump between boxes">
+    <button type="button" id="btn-box-up" class="box-stepper-btn" onclick="jumpBox(-1)" title="Previous box" aria-label="Previous box">
+      <i class="fa-solid fa-chevron-up text-xs"></i>
+    </button>
+    <span id="box-stepper-counter" class="box-stepper-label" title="Current box">1/5</span>
+    <button type="button" id="btn-box-down" class="box-stepper-btn" onclick="jumpBox(1)" title="Next box" aria-label="Next box">
+      <i class="fa-solid fa-chevron-down text-xs"></i>
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="max-w-7xl mx-auto w-full pt-4 mt-6 border-t border-slate-700/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-300 font-mono">
+    <span>Olist Data Engineering Case Study · Page 4 of 7</span>
+    <span>Group 2 · Error404</span>
+  </footer>
+
+  <script>
+    const DATASET_BADGE_STYLES = {
+      sky: "bg-sky-500/15 border-sky-400/40 text-sky-300",
+      violet: "bg-violet-500/15 border-violet-400/40 text-violet-300",
+      emerald: "bg-emerald-500/15 border-emerald-400/40 text-emerald-300",
+      amber: "bg-amber-500/15 border-amber-400/40 text-amber-300",
+      rose: "bg-rose-500/15 border-rose-400/40 text-rose-300"
+    };
+
+    const COMMENT_COLOR_CLASSES = {
+      sky: "text-sky-300 font-medium",
+      violet: "text-violet-300 font-medium",
+      emerald: "text-emerald-300 font-medium",
+      amber: "text-amber-300 font-medium",
+      default: "text-emerald-300"
+    };
+
+    const FALLBACK_QC_TABS = {
+      local: {
+        tabId: "qc-tab-local",
+        heading: "1. Local Assurance — Cleaning, Validation & PySpark Unit Tests",
+        subtitle: "Deep-dive into e-commerce grain traps, clean vs. validate separation, and why hard assertions run in local Pytest before cloud execution.",
+        codeLabel: "VS Code: src/clean_*.py, src/validate_*.py & tests/test_*.py",
+        code: `# [customers] Usual mistake: grouping by per-order customer_id (~99.4k); fix: roll up by customer_unique_id (~96.1k) & global min timestamp
+def build_customer_dim_prep(df_customers, df_orders):
+    first_orders = (
+        df_orders.groupBy("customer_unique_id")
+        .agg(F.min("order_purchase_timestamp").alias("global_first_order_ts"))
+    )
+    return (
+        df_customers
+        .withColumn("city_clean", F.lower(F.trim(F.col("customer_city"))))
+        .withColumn("state_clean", F.upper(F.trim(F.col("customer_state"))))
+        .join(first_orders, "customer_unique_id", "left")
+    )
+
+# [payments] Usual mistake: joining 1:N payment rows directly onto orders (revenue double counting) or ignoring 0 credit-card installments; fix: pre-aggregate per order_id
+def clean_payments(df_payments):
+    df_norm = (
+        df_payments
+        .withColumn("payment_type", F.lower(F.trim(F.col("payment_type"))))
+        .withColumn(
+            "payment_installments",
+            F.when(
+                (F.col("payment_type") == "credit_card") & (F.col("payment_installments") <= 0),
+                F.lit(1),
+            ).otherwise(F.col("payment_installments")),
+        )
+    )
+    return df_norm.groupBy("order_id").agg(
+        F.sum("payment_value").alias("order_payment_total"),
+        F.max("payment_installments").alias("max_installments"),
+    )
+
+# [orders] Usual mistake: mixing cleanup with assertions or letting corrupt keys pass; fix: separate validate_*.py contracts that raise ValueError
+VALID_BR_STATES = {
+    "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
+    "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC",
+    "SP", "SE", "TO",
+}
+
+def validate_customers_and_orders(df_customers, df_orders):
+    if df_customers.filter(F.col("customer_unique_id").isNull()).count() > 0:
+        raise ValueError("Validation failed: null customer_unique_id found")
+    if df_orders.filter(F.col("order_id").isNull()).count() > 0:
+        raise ValueError("Validation failed: null order_id found")
+    invalid_states = df_customers.filter(~F.col("customer_state").isin(list(VALID_BR_STATES))).count()
+    if invalid_states > 0:
+        raise ValueError(f"Validation failed: {invalid_states} rows contain invalid Brazilian state codes")
+
+# [reviews] Usual mistake: broad r"\\s+" regex stripping spaces between words; fix: target line breaks r"[\\r\\n]+" only and test in Pytest
+def clean_review_comments(df_reviews):
+    return df_reviews.withColumn(
+        "clean_comment",
+        F.when(
+            F.trim(F.regexp_replace(F.col("review_comment_message"), r"[\\r\\n]+", " ")) == "",
+            F.lit(None),
+        ).otherwise(F.trim(F.regexp_replace(F.col("review_comment_message"), r"[\\r\\n]+", " "))),
+    )`,
+        walkthroughLabel: "Walkthrough: Clean vs. Validate & Interview Deep-Dive",
+        steps: [
+          {
+            title: "customers: customer_unique_id vs. customer_id Grain",
+            badge: "customers · sky",
+            tone: "sky",
+            detail: `• Usual way / Wrong: Treating customer_id as a unique buyer key. In Olist, a new customer_id is assigned for every order (~99,441 IDs vs ~96,096 customer_unique_id). Counting by customer_id treats repeat orders as new buyers, causing a ~100% false new-buyer rate and breaking cohort retention metrics.
+• How we fixed it in code: Grouped orders by customer_unique_id using F.min("order_purchase_timestamp") to establish global_first_order_ts, joining back to standardized customer state/city profiles.
+• Interview angle: Explains how data modeling handles per-transaction identifiers vs. natural person keys without corrupting customer acquisition cost (CAC) or lifetime value (LTV) analytics.`
+          },
+          {
+            title: "payments: Multi-Payment Double Counting & Installment Fix",
+            badge: "payments · violet",
+            tone: "violet",
+            detail: `• Usual way / Wrong: Joining raw payments directly to order items or order facts. Orders split between credit card and vouchers have multiple payment rows (~103.8k rows for ~99.4k orders). Direct joins duplicate revenue on multi-payment orders.
+• How we fixed it in code: Coerced 0 or negative credit_card installments to 1 using F.when(), then aggregated per order_id with groupBy("order_id").agg(F.sum("payment_value"), F.max("payment_installments")) before joining.
+• Interview angle: Demonstrates pre-join aggregation patterns to protect fact-table granularity and prevent accidental 1:N multiple counting during star-schema loads.`
+          },
+          {
+            title: "orders: Why validate_*.py Is Separated from clean_*.py",
+            badge: "orders & customers · emerald",
+            tone: "emerald",
+            detail: `• Difference between clean and validate: clean_*.py is stateless transformation (trimming, casing, numeric casting). validate_*.py is strict contract enforcement that checks non-negotiable assertions and raises ValueError.
+• What breaks if you don't validate: Corrupted state codes (e.g. typos like 'SPP') or null primary keys bypass transformations and corrupt downstream Gold joins, producing silent missing records or skewed state sales rankings.
+• Interview angle: Demonstrates defensive engineering—failing fast in Python unit testing prevents bad data from consuming cloud cluster compute.`
+          },
+          {
+            title: "reviews: Line-Break Regex Safety & Local Pytest",
+            badge: "reviews · amber",
+            tone: "amber",
+            detail: `• Usual way / Wrong: Applying r"\\s+" to strip whitespace. This matches spaces between words, smashing sentences together ("Sao Paulo" -> "SaoPaulo") and dropping valid text.
+• How we fixed it in code: Targeted line breaks specifically using r"[\\r\\n]+", replaced them with a single space, converted blank-only strings to NULL, and verified behavior locally using pytest on synthetic DataFrames.
+• Interview angle: Highlights regex precision and offline unit testing to catch data loss bugs before merging PRs.`
+          }
+        ],
+        notes: [
+          {
+            title: "Local Assurance Decision",
+            text: "Separated pure cleaning functions (clean_*.py), strict contract assertions (validate_*.py), and offline PySpark tests so cardinality traps and bad keys fail fast locally before cloud cluster execution."
+          },
+          {
+            title: "Steps Implemented",
+            text: "Trim/normalize strings and fix 0 installments or line breaks -> roll up payments by order_id and first-order dates by customer_unique_id -> run validate_*.py assertions (raising ValueError on breaches) -> test locally with pytest."
+          },
+          {
+            title: "Functions & Tools Used",
+            text: "PySpark groupBy(), agg(), F.min(), F.sum(), F.max(), F.when(), F.trim(), F.lower(), F.upper(), F.regexp_replace(), Python ValueError, and pytest."
+          }
+        ]
+      },
+
+      fabric: {
+        tabId: "qc-tab-fabric",
+        heading: "2. Fabric Cloud Quality — Profiling, Validation & Dynamic_DQ",
+        subtitle: "Explains how Data_Profiling diagnoses live tables, how Dynamic_DQ quarantines bad rows to Delta DLQ, where bad logs are stored, and how to query them.",
+        codeLabel: "Fabric: Data_Profiling.Notebook & Dynamic_DQ.Notebook",
+        code: `# [orders] Profiling step: run read-only SQL checks on live Bronze/Silver tables to inspect nulls, inverted timestamps & out-of-range scores
+spark.sql("""
+SELECT
+    COUNT(*) AS total_rows,
+    COUNT_IF(order_id IS NULL OR TRIM(order_id) = '') AS null_order_id,
+    COUNT_IF(customer_unique_id IS NULL) AS null_customer_unique_id,
+    COUNT_IF(order_delivered_customer_date < order_purchase_timestamp) AS inverted_delivery_ts,
+    COUNT_IF(review_score NOT BETWEEN 1 AND 5) AS invalid_review_scores
+FROM dbo.bronze_orders_enriched
+""")
+
+# [payments] Validation / DQ rule step: evaluate domain rules and append a specific dq_reason tag to failing records
+valid_states = [
+    "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
+    "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC",
+    "SP", "SE", "TO",
+]
+
+evaluated_df = df_silver_stage.withColumn(
+    "dq_reason",
+    F.when(F.col("customer_unique_id").isNull(), F.lit("NULL_CUSTOMER_UNIQUE_ID"))
+     .when(~F.col("customer_state").isin(valid_states), F.lit("INVALID_STATE_CODE"))
+     .when(F.col("review_score").isNotNull() & ~F.col("review_score").between(1, 5), F.lit("INVALID_REVIEW_SCORE"))
+     .when(F.col("payment_value") < 0, F.lit("NEGATIVE_PAYMENT_VALUE"))
+     .otherwise(F.lit(None))
+)
+
+# [reviews] Quarantine & clean split: write bad rows to dbo.dq_invalid_row_logs (DLQ); overwrite clean rows to Silver table
+quarantine_df = evaluated_df.filter(F.col("dq_reason").isNotNull()).withColumn(
+    "quarantined_at", F.current_timestamp()
+)
+quarantine_df.write.format("delta").mode("append").saveAsTable("dbo.dq_invalid_row_logs")
+
+silver_clean_df = evaluated_df.filter(F.col("dq_reason").isNull()).drop("dq_reason")
+silver_clean_df.write.format("delta").mode("overwrite").saveAsTable("dbo.silver_clean_records")`,
+        walkthroughLabel: "Walkthrough: Profiling vs. Cleaning vs. DQ Quarantine & DLQ Auditing",
+        steps: [
+          {
+            title: "orders: Profiling (Data_Profiling.Notebook) — Observe Live Data",
+            badge: "orders · emerald",
+            tone: "emerald",
+            detail: `• How profiling is done: Runs read-only Spark SQL queries (COUNT_IF, COUNT(*)) across live Bronze tables to profile null keys, delivery date paradoxes (delivery date < purchase date), and out-of-bounds review scores.
+• Why needed (vs. guessing rules): Real production data contains unexpected anomalies. Profiling establishes empirical baselines before writing strict DQ rules, preventing over-filtering valid edge cases.
+• Interview angle: Demonstrates data discovery discipline—profiling informs rule thresholds rather than hardcoding arbitrary assumptions.`
+          },
+          {
+            title: "customers: Cleaning vs. Validation — Why Both Are Needed",
+            badge: "customers · sky",
+            tone: "sky",
+            detail: `• Cleaning: Standardizes deterministic formatting (lowercasing cities, trimming whitespace, converting 0 installments to 1, mapping customer_unique_id).
+• Validation / DQ check: Evaluates business rule validity (valid Brazilian state enums, scores within 1..5, non-null customer keys) and flags rule breaches.
+• What breaks if missed: Cleaning without validation allows invalid business domain data (e.g., negative payment amounts or score=9) to reach Silver tables.`
+          },
+          {
+            title: "payments & reviews: Dead-Letter Queue (DLQ) Quarantine Architecture",
+            badge: "payments & reviews · violet",
+            tone: "violet",
+            detail: `• Where bad rows are saved: Appended directly to the Delta table dbo.dq_invalid_row_logs in the Fabric Lakehouse.
+• Bad row metadata: Each quarantined record stores the full raw payload along with dq_reason (e.g. 'INVALID_REVIEW_SCORE', 'NULL_CUSTOMER_UNIQUE_ID') and a quarantined_at timestamp.
+• Why quarantine beats dropping/crashing: Dropping bad rows silently distorts data lineage. Crashing the job halts pipeline execution for minor dirty records. Quarantine isolates bad rows so clean records propagate while dirty rows are preserved for analysis.`
+          },
+          {
+            title: "reviews: How Engineers Audit & Spot Bad Logs in Production",
+            badge: "reviews · amber",
+            tone: "amber",
+            detail: `• How to query bad logs: Engineers inspect quarantined rows by running SELECT dq_reason, COUNT(*) FROM dbo.dq_invalid_row_logs GROUP BY dq_reason or joining against audit summary logs.
+• Automated tracking: The count of quarantined records is logged into dbo.dq_summary during each pipeline run, surfacing spike anomalies immediately.
+• Interview angle: Shows production observability—explaining how to trace, quarantine, and remediate bad data without breaking SLA.`
+          }
+        ],
+        notes: [
+          {
+            title: "Fabric DQ Decision",
+            text: "Used a Dead-Letter Queue (DLQ) quarantine pattern instead of silently discarding bad rows or aborting entire runs over isolated invalid records."
+          },
+          {
+            title: "Steps Implemented",
+            text: "Profile live Bronze/Silver tables with read-only SQL checks -> evaluate DQ rules and tag dq_reason -> append failing rows with quarantined_at to dbo.dq_invalid_row_logs -> overwrite clean rows into Silver."
+          },
+          {
+            title: "Functions & Tools Used",
+            text: "Microsoft Fabric notebooks (Data_Profiling.Notebook, Dynamic_DQ.Notebook), Spark SQL COUNT_IF(), PySpark F.when().otherwise(), F.current_timestamp(), and Delta Lake append/overwrite writes."
+          }
+        ]
+      },
+
+      audit: {
+        tabId: "qc-tab-audit",
+        heading: "3. Observability & Audit — Detection, Delta Storage & Alert Threshold",
+        subtitle: "Explains how row loss is detected, where audit metrics are stored in Lakehouse Delta tables, and how the >10% loss circuit breaker halts Gold execution.",
+        codeLabel: "Fabric: logger.py (Delta Audit Logs & Circuit Breaker)",
+        code: `# [payments] Save stage counts, invalid totals & circuit breaker evaluations to Lakehouse Delta tables (dbo.pipeline_audit_log & dbo.dq_summary)
+def log_stage_and_check_breaker(
+    dataset: str,
+    stage: str,
+    before_cnt: int,
+    after_cnt: int,
+    invalid_cnt: int = 0,
+    max_loss_pct: float = 10.0,
+    run_id: str = "run_001",
+):
+    spark = SparkSession.builder.getOrCreate()
+
+    # [orders] Detect row loss across pipeline checkpoints: calculate dropped_cnt and loss_pct
+    dropped_cnt = max(before_cnt - after_cnt, 0)
+    loss_pct = (dropped_cnt / before_cnt * 100.0) if before_cnt > 0 else 100.0
+
+    # [reviews] Circuit breaker trip criteria: zero remaining rows OR loss_pct > max_loss_pct (e.g. > 10% drop)
+    circuit_tripped = (after_cnt == 0) or (loss_pct > max_loss_pct)
+    status = "TRIPPED_STOP" if circuit_tripped else "PASS"
+
+    spark.createDataFrame(
+        [(run_id, dataset, stage, int(after_cnt), status)],
+        "run_id STRING, dataset STRING, stage STRING, row_count BIGINT, status STRING",
+    ).withColumn("logged_at", F.current_timestamp()).write.format("delta").mode("append").saveAsTable(
+        "dbo.pipeline_audit_log"
+    )
+
+    spark.createDataFrame(
+        [(run_id, dataset, stage, int(before_cnt), int(after_cnt), int(dropped_cnt), int(invalid_cnt), round(loss_pct, 2), float(max_loss_pct), status)],
+        "run_id STRING, dataset STRING, stage STRING, before_rows BIGINT, after_rows BIGINT, dropped_rows BIGINT, invalid_rows BIGINT, loss_pct DOUBLE, threshold_pct DOUBLE, status STRING",
+    ).withColumn("logged_at", F.current_timestamp()).write.format("delta").mode("append").saveAsTable(
+        "dbo.dq_summary"
+    )
+
+    # [customers] Raise RuntimeError on circuit trip to block Gold write & alert engineering
+    if circuit_tripped:
+        raise RuntimeError(
+            f"[ALERT / STOP] {dataset} at {stage}: lost {loss_pct:.2f}% ({dropped_cnt}/{before_cnt}) > {max_loss_pct}% threshold"
+        )`,
+        walkthroughLabel: "Walkthrough: Row Loss Detection, Delta Storage & Stop Threshold",
+        steps: [
+          {
+            title: "orders: How Row Loss Is Detected & What Criteria Are Checked",
+            badge: "orders · emerald",
+            tone: "emerald",
+            detail: `• How loss is detected: Compares row counts before transformation/DQ (before_cnt) against output row counts (after_cnt) at stage boundaries (Bronze -> Silver -> Gold).
+• Formula: dropped_cnt = before_cnt - after_cnt and loss_pct = (dropped_cnt / before_cnt) * 100.
+• Evaluation criteria: Checks whether loss_pct exceeds max_loss_pct (default 10.0%) OR if output row count hits 0 (after_cnt == 0).`
+          },
+          {
+            title: "payments: Where Logged Data Is Saved & How to Query Audit Logs",
+            badge: "payments · violet",
+            tone: "violet",
+            detail: `• Delta storage tables: Audit metrics are saved to two managed Delta tables in Microsoft Fabric:
+  1. dbo.pipeline_audit_log: Stores run_id, dataset, stage, row_count, status, and logged_at timestamp.
+  2. dbo.dq_summary: Stores granular before/after row counts, dropped_rows, invalid_rows, loss_pct, threshold_pct, and status.
+• How to spot bad logs: Run SELECT * FROM dbo.dq_summary WHERE status = 'TRIPPED_STOP' to inspect runs where loss percentage exceeded thresholds.`
+          },
+          {
+            title: "reviews: What % Lost Triggers a Circuit Stop & Why It Matters",
+            badge: "reviews · amber",
+            tone: "amber",
+            detail: `• Stop threshold: If row loss exceeds 10.0% (or output is 0 rows), circuit_tripped evaluates to True and status is set to 'TRIPPED_STOP'.
+• Pipeline action: Raises a RuntimeError which halts notebook execution immediately, preventing incomplete or corrupted Silver datasets from overwriting Gold star-schema tables.
+• Real incident link: Prevented an active bug during development where an overly aggressive regex (r"\\s+") altered review whitespace and dropped >50% of review records.`
+          },
+          {
+            title: "customers: Engineering Implementation & Interview Trade-Offs",
+            badge: "customers · sky",
+            tone: "sky",
+            detail: `• Implementation design: Reusable log_stage_and_check_breaker() function inside logger.py called at every stage transition, guaranteeing uniform logging across all 9 Olist datasets.
+• Interview trade-off discussion: Fixed percentage thresholds (10%) catch massive join failures or regex bugs, but small reference tables (e.g., category_translation with 71 rows) or seasonal volume drops require configurable per-table thresholds to avoid false positives.`
+          }
+        ],
+        notes: [
+          {
+            title: "Observability Decision",
+            text: "Added automated drop-percentage and zero-row circuit breakers so severe data loss stops Gold promotion instead of silently publishing truncated tables."
+          },
+          {
+            title: "Steps Implemented",
+            text: "Capture before_cnt and after_cnt -> calculate dropped_cnt and loss_pct -> append audit records to dbo.pipeline_audit_log and dbo.dq_summary -> raise RuntimeError if loss_pct > threshold or after_cnt == 0."
+          },
+          {
+            title: "Functions & Tools Used",
+            text: "logger.py (log_stage_and_check_breaker), PySpark SparkSession, F.current_timestamp(), managed Lakehouse Delta tables (dbo.pipeline_audit_log, dbo.dq_summary), and Python RuntimeError."
+          }
+        ]
+      }
+    };
+
+    let ACTIVE_QC_DATA = { ...FALLBACK_QC_TABS };
+
+    function getCommentToneClass(commentText) {
+      const lower = (commentText || "").toLowerCase();
+      if (lower.includes("[customers]") || lower.includes("customer_unique_id")) return COMMENT_COLOR_CLASSES.sky;
+      if (lower.includes("[payments]") || lower.includes("installment") || lower.includes("delta")) return COMMENT_COLOR_CLASSES.violet;
+      if (lower.includes("[orders]") || lower.includes("profile") || lower.includes("before_cnt")) return COMMENT_COLOR_CLASSES.emerald;
+      if (lower.includes("[reviews]") || lower.includes("regex") || lower.includes("circuit breaker")) return COMMENT_COLOR_CLASSES.amber;
+      return COMMENT_COLOR_CLASSES.default;
+    }
+
+    function inferToneFromBadge(badgeText) {
+      const lower = (badgeText || "").toLowerCase();
+      if (lower.includes("violet") || lower.includes("payments")) return "violet";
+      if (lower.includes("emerald") || lower.includes("orders")) return "emerald";
+      if (lower.includes("amber") || lower.includes("reviews")) return "amber";
+      if (lower.includes("rose")) return "rose";
+      return "sky";
+    }
+
+    function parseCodeStoreHtml(htmlText) {
+      const doc = new DOMParser().parseFromString(htmlText, "text/html");
+      const cards = doc.querySelectorAll("[data-qc-card-id]");
+      if (!cards.length) return null;
+
+      const keyMap = { card1: "local", card2: "fabric", card3: "audit" };
+      const parsed = {};
+
+      cards.forEach((card) => {
+        const cardId = card.getAttribute("data-qc-card-id");
+        const tabKey = keyMap[cardId];
+        if (!tabKey) return;
+
+        const base = FALLBACK_QC_TABS[tabKey];
+        const steps = Array.from(card.querySelectorAll("[data-step-title]")).map((el, idx) => {
+          const badge = el.getAttribute("data-badge") || el.getAttribute("data-log-at") || `Step ${idx + 1}`;
+          return {
+            title: el.getAttribute("data-step-title"),
+            badge,
+            tone: inferToneFromBadge(badge),
+            detail: el.textContent.trim()
+          };
+        });
+
+        const filteredNotes = Array.from(card.querySelectorAll("[data-note-title]"))
+          .filter((el) => !/interview discussion/i.test(el.getAttribute("data-note-title") || ""))
+          .slice(0, 3)
+          .map((el) => ({
+            title: el.getAttribute("data-note-title"),
+            text: el.textContent.trim()
+          }));
+
+        parsed[tabKey] = {
+          tabId: base.tabId,
+          heading: card.getAttribute("data-heading") || base.heading,
+          subtitle: card.getAttribute("data-subtitle") || base.subtitle,
+          codeLabel: card.querySelector("[data-left-label]")?.textContent.trim() || base.codeLabel,
+          code: card.querySelector("[data-left-code]")?.textContent ?? base.code,
+          walkthroughLabel: card.querySelector("[data-right-label]")?.textContent.trim() || base.walkthroughLabel,
+          steps: steps.length ? steps : base.steps,
+          notes: filteredNotes.length === 3 ? filteredNotes : base.notes
+        };
+      });
+
+      return Object.keys(parsed).length === 3 ? { ...FALLBACK_QC_TABS, ...parsed } : null;
+    }
+
+    function renderCommentedCode(preEl, codeStr) {
+      preEl.innerHTML = "";
+      const lines = (codeStr || "").split("\n");
+      lines.forEach((line, idx) => {
+        const hashIdx = line.indexOf("#");
+        if (hashIdx !== -1) {
+          const prefix = line.slice(0, hashIdx);
+          const comment = line.slice(hashIdx);
+          if (prefix) preEl.appendChild(document.createTextNode(prefix));
+          const span = document.createElement("span");
+          span.className = getCommentToneClass(comment);
+          span.textContent = comment;
+          preEl.appendChild(span);
+        } else {
+          preEl.appendChild(document.createTextNode(line));
+        }
+        if (idx < lines.length - 1) {
+          preEl.appendChild(document.createTextNode("\n"));
+        }
+      });
+    }
+
+    function selectQcTab(tabKey) {
+      const data = ACTIVE_QC_DATA[tabKey] || FALLBACK_QC_TABS.local;
+
+      Object.entries(FALLBACK_QC_TABS).forEach(([key, cfg]) => {
+        const btn = document.getElementById(cfg.tabId);
+        if (!btn) return;
+        const isSelected = key === tabKey;
+        btn.classList.toggle("is-active", isSelected);
+        btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+      });
+
+      const panel = document.getElementById("qc-animated-panel");
+      if (panel) {
+        panel.classList.remove("tab-content-animate");
+        void panel.offsetWidth;
+        panel.classList.add("tab-content-animate");
+      }
+
+      document.getElementById("active-qc-heading").textContent = data.heading;
+      document.getElementById("active-qc-subtitle").textContent = data.subtitle;
+      document.getElementById("qc-code-label").textContent = data.codeLabel;
+      renderCommentedCode(document.getElementById("qc-code-box"), data.code);
+
+      document.getElementById("qc-walkthrough-label").textContent = data.walkthroughLabel;
+      const stepsContainer = document.getElementById("qc-steps-container");
+      stepsContainer.innerHTML = "";
+
+      data.steps.forEach((step, idx) => {
+        const toneCls = DATASET_BADGE_STYLES[step.tone] || DATASET_BADGE_STYLES.sky;
+        const card = document.createElement("div");
+        card.className = "p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2";
+
+        const topRow = document.createElement("div");
+        topRow.className = "flex flex-wrap items-center justify-between gap-2";
+
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "flex items-center gap-2 text-xs font-bold text-slate-100";
+
+        const numBadge = document.createElement("span");
+        numBadge.className = "w-5 h-5 rounded-full bg-slate-800 border border-slate-600 text-slate-200 text-[10px] flex items-center justify-center shrink-0";
+        numBadge.textContent = String(idx + 1);
+
+        const titleText = document.createElement("span");
+        titleText.textContent = step.title;
+
+        titleWrap.appendChild(numBadge);
+        titleWrap.appendChild(titleText);
+
+        const stageBadge = document.createElement("span");
+        stageBadge.className = `px-2 py-0.5 rounded border text-[10px] font-mono ${toneCls}`;
+        stageBadge.textContent = step.badge;
+
+        topRow.appendChild(titleWrap);
+        topRow.appendChild(stageBadge);
+
+        const detailContainer = document.createElement("div");
+        detailContainer.className = "text-xs text-slate-300 leading-relaxed pl-7 space-y-1";
+
+        const bulletLines = (step.detail || "").split("\n");
+        bulletLines.forEach((lineText) => {
+          if (!lineText.trim()) return;
+          const p = document.createElement("p");
+          p.textContent = lineText.trim();
+          detailContainer.appendChild(p);
+        });
+
+        card.appendChild(topRow);
+        card.appendChild(detailContainer);
+        stepsContainer.appendChild(card);
+      });
+
+      const notesGrid = document.getElementById("qc-notes-grid");
+      notesGrid.innerHTML = "";
+      const noteThemes = [
+        "text-orange-300 border-orange-500/40",
+        "text-sky-300 border-sky-500/40",
+        "text-emerald-300 border-emerald-500/40"
+      ];
+
+      data.notes.slice(0, 3).forEach((note, idx) => {
+        const [titleCls, borderCls] = noteThemes[idx % noteThemes.length].split(" ");
+        const box = document.createElement("div");
+        box.className = `rounded-xl bg-slate-950/85 border ${borderCls} p-3.5 space-y-1.5`;
+
+        const h3 = document.createElement("h3");
+        h3.className = `text-xs font-bold uppercase tracking-wider ${titleCls}`;
+        h3.textContent = note.title;
+
+        const p = document.createElement("p");
+        p.className = "text-xs text-slate-200 leading-relaxed";
+        p.textContent = note.text;
+
+        box.appendChild(h3);
+        box.appendChild(p);
+        notesGrid.appendChild(box);
+      });
+    }
+
+    /* Up / Down Box Stepper Logic */
+    const jumpBoxes = Array.from(document.querySelectorAll("[data-jump-box]"));
+    let activeBoxIndex = 0;
+
+    function updateStepperUI() {
+      const counterEl = document.getElementById("box-stepper-counter");
+      const upBtn = document.getElementById("btn-box-up");
+      const downBtn = document.getElementById("btn-box-down");
+      if (counterEl) {
+        counterEl.textContent = `${activeBoxIndex + 1}/${jumpBoxes.length}`;
+        counterEl.title = jumpBoxes[activeBoxIndex]?.getAttribute("data-jump-box") || "";
+      }
+      if (upBtn) upBtn.disabled = activeBoxIndex <= 0;
+      if (downBtn) downBtn.disabled = activeBoxIndex >= jumpBoxes.length - 1;
+    }
+
+    function syncActiveBoxFromScroll() {
+      if (!jumpBoxes.length) return;
+      const scrollPos = window.scrollY + 140;
+      let currentIdx = 0;
+      jumpBoxes.forEach((box, idx) => {
+        if (box.offsetTop <= scrollPos) {
+          currentIdx = idx;
+        }
+      });
+      activeBoxIndex = currentIdx;
+      updateStepperUI();
+    }
+
+    function jumpBox(delta) {
+      if (!jumpBoxes.length) return;
+      const nextIdx = Math.min(Math.max(activeBoxIndex + delta, 0), jumpBoxes.length - 1);
+      activeBoxIndex = nextIdx;
+      updateStepperUI();
+      jumpBoxes[nextIdx].scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    window.addEventListener("scroll", syncActiveBoxFromScroll, { passive: true });
+    updateStepperUI();
+
+    selectQcTab("local");
+    if (window.location.protocol !== "file:") {
+      fetch("page4_1_code.html", { cache: "no-store" })
+        .then((res) => (res.ok ? res.text() : Promise.reject()))
+        .then((htmlText) => {
+          const parsed = parseCodeStoreHtml(htmlText);
+          if (parsed) {
+            ACTIVE_QC_DATA = parsed;
+            const currentKey = document.getElementById("qc-tab-fabric")?.classList.contains("is-active")
+              ? "fabric"
+              : document.getElementById("qc-tab-audit")?.classList.contains("is-active")
+                ? "audit"
+                : "local";
+            selectQcTab(currentKey);
+          }
+        })
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>

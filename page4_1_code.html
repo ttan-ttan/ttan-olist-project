@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Page 4 Code &amp; Walkthrough Store</title>
+</head>
+<body>
+
+  <!-- CARD 1: LOCAL ASSURANCE (CLEAN + VALIDATE + PYTEST) -->
+  <div
+    data-qc-card-id="card1"
+    data-heading="1. Local Assurance — Cleaning, Validation &amp; PySpark Unit Tests"
+    data-subtitle="Deep-dive into e-commerce grain traps, clean vs. validate separation, and why hard assertions run in local Pytest before cloud execution."
+  >
+    <span data-left-label>VS Code: src/clean_*.py, src/validate_*.py &amp; tests/test_*.py</span>
+    <pre data-left-code># [customers] Usual mistake: grouping by per-order customer_id (~99.4k); fix: roll up by customer_unique_id (~96.1k) &amp; global min timestamp
+def build_customer_dim_prep(df_customers, df_orders):
+    first_orders = (
+        df_orders.groupBy("customer_unique_id")
+        .agg(F.min("order_purchase_timestamp").alias("global_first_order_ts"))
+    )
+    return (
+        df_customers
+        .withColumn("city_clean", F.lower(F.trim(F.col("customer_city"))))
+        .withColumn("state_clean", F.upper(F.trim(F.col("customer_state"))))
+        .join(first_orders, "customer_unique_id", "left")
+    )
+
+# [payments] Usual mistake: joining 1:N payment rows directly onto orders (revenue fan-out) or ignoring 0 credit-card installments; fix: pre-aggregate per order_id
+def clean_payments(df_payments):
+    df_norm = (
+        df_payments
+        .withColumn("payment_type", F.lower(F.trim(F.col("payment_type"))))
+        .withColumn(
+            "payment_installments",
+            F.when(
+                (F.col("payment_type") == "credit_card") &amp; (F.col("payment_installments") &lt;= 0),
+                F.lit(1),
+            ).otherwise(F.col("payment_installments")),
+        )
+    )
+    return df_norm.groupBy("order_id").agg(
+        F.sum("payment_value").alias("order_payment_total"),
+        F.max("payment_installments").alias("max_installments"),
+    )
+
+# [orders] Usual mistake: mixing cleanup with assertions or letting corrupt keys pass; fix: separate validate_*.py contracts that raise ValueError
+VALID_BR_STATES = {
+    "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
+    "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC",
+    "SP", "SE", "TO",
+}
+
+def validate_customers_and_orders(df_customers, df_orders):
+    if df_customers.filter(F.col("customer_unique_id").isNull()).count() &gt; 0:
+        raise ValueError("Validation failed: null customer_unique_id found")
+    if df_orders.filter(F.col("order_id").isNull()).count() &gt; 0:
+        raise ValueError("Validation failed: null order_id found")
+    invalid_states = df_customers.filter(~F.col("customer_state").isin(list(VALID_BR_STATES))).count()
+    if invalid_states &gt; 0:
+        raise ValueError(f"Validation failed: {invalid_states} rows contain invalid Brazilian state codes")
+
+# [reviews] Usual mistake: broad r"\s+" regex stripping spaces between words; fix: target line breaks r"[\r\n]+" only and test in Pytest
+def clean_review_comments(df_reviews):
+    return df_reviews.withColumn(
+        "clean_comment",
+        F.when(
+            F.trim(F.regexp_replace(F.col("review_comment_message"), r"[\r\n]+", " ")) == "",
+            F.lit(None),
+        ).otherwise(F.trim(F.regexp_replace(F.col("review_comment_message"), r"[\r\n]+", " "))),
+    )</pre>
+
+    <span data-right-label>Walkthrough: Clean vs. Validate &amp; Interview Deep-Dive</span>
+    <span data-step-title="customers: customer_unique_id vs. customer_id Grain" data-badge="customers · sky" data-log-at="src/clean_customers.py">
+      • Usual way / Wrong: Treating customer_id as a unique buyer key. In Olist, a new customer_id is assigned for every order (~99,441 IDs vs ~96,096 customer_unique_id). Counting by customer_id treats repeat orders as new buyers, causing a ~100% false new-buyer rate and breaking cohort retention metrics.
+      • How we fixed it in code: Grouped orders by customer_unique_id using F.min("order_purchase_timestamp") to establish global_first_order_ts, joining back to standardized customer state/city profiles.
+      • Interview angle: Explains how data modeling handles per-transaction identifiers vs. natural person keys without corrupting customer acquisition cost (CAC) or lifetime value (LTV) analytics.
+    </span>
+    <span data-step-title="payments: Multi-Payment Fan-Out &amp; Installment Fix" data-badge="payments · violet" data-log-at="src/clean_payments.py">
+      • Usual way / Wrong: Joining raw payments directly to order items or order facts. Orders split between credit card and vouchers have multiple payment rows (~103.8k rows for ~99.4k orders). Direct joins duplicate revenue on multi-payment orders.
+      • How we fixed it in code: Coerced 0 or negative credit_card installments to 1 using F.when(), then aggregated per order_id with groupBy("order_id").agg(F.sum("payment_value"), F.max("payment_installments")) before joining.
+      • Interview angle: Demonstrates pre-join aggregation patterns to protect fact-table granularity and prevent accidental 1:N fan-out during star-schema loads.
+    </span>
+    <span data-step-title="orders: Why validate_*.py Is Separated from clean_*.py" data-badge="orders &amp; customers · emerald" data-log-at="src/validate_customers.py">
+      • Difference between clean and validate: clean_*.py is stateless transformation (trimming, casing, numeric casting). validate_*.py is strict contract enforcement that checks non-negotiable assertions and raises ValueError.
+      • What breaks if you don't validate: Corrupted state codes (e.g. typos like 'SPP') or null primary keys bypass transformations and corrupt downstream Gold joins, producing silent missing records or skewed state sales rankings.
+      • Interview angle: Demonstrates defensive engineering—failing fast in Python unit testing prevents bad data from consuming cloud cluster compute.
+    </span>
+    <span data-step-title="reviews: Line-Break Regex Safety &amp; Local Pytest" data-badge="reviews · amber" data-log-at="tests/test_cleaning_reviews.py">
+      • Usual way / Wrong: Applying r"\s+" to strip whitespace. This matches spaces between words, smashing sentences together ("Sao Paulo" -> "SaoPaulo") and dropping valid text.
+      • How we fixed it in code: Targeted line breaks specifically using r"[\r\n]+", replaced them with a single space, converted blank-only strings to NULL, and verified behavior locally using pytest on synthetic DataFrames.
+      • Interview angle: Highlights regex precision and offline unit testing to catch data loss bugs before merging PRs.
+    </span>
+
+    <div data-note-title="Decision Making">
+      • Separated clean_*.py (transformations), validate_*.py (contract assertions), and pytest (fast local unit tests).
+      • Prioritized rigorous validation on core hypothesis tables (orders, customers, payments) while maintaining lighter scope on peripheral fields.
+    </div>
+    <div data-note-title="Step Explanation">
+      • Step 1: Normalize strings and fix known edge cases (0 installments, line breaks).
+      • Step 2: Aggregate payments and order dates to correct entity grain (customer_unique_id, order_id).
+      • Step 3: Run validate_*.py assertions and raise ValueError on contract breaches before cloud execution.
+    </div>
+    <div data-note-title="Functions &amp; Tools">
+      • PySpark groupBy(), agg(), F.min(), F.sum(), F.max(), F.when(), F.trim(), F.lower(), F.upper(), F.regexp_replace().
+      • Python ValueError exceptions, pytest synthetic DataFrame mocking.
+    </div>
+    <div data-note-title="Interview Discussion Points">
+      • Olist cardinality traps (customer_id vs customer_unique_id).
+      • Revenue double-counting prevention via pre-join payment aggregation.
+      • Fail-fast architecture (raising ValueError locally vs letting corrupt rows hit cloud storage).
+      • Scoping decisions: core transaction processing vs. lightweight secondary field handling.
+    </div>
+  </div>
+
+  <!-- CARD 2: FABRIC CLOUD QUALITY (PROFILING VS VALIDATION VS DYNAMIC_DQ) -->
+  <div
+    data-qc-card-id="card2"
+    data-heading="2. Fabric Cloud Quality — Profiling, Validation &amp; Dynamic_DQ"
+    data-subtitle="Explains how Data_Profiling diagnoses live tables, how Dynamic_DQ quarantines bad rows to Delta DLQ, where bad logs are stored, and how to query them."
+  >
+    <span data-left-label>Fabric: Data_Profiling.Notebook &amp; Dynamic_DQ.Notebook</span>
+    <pre data-left-code># [orders] Profiling step: run read-only SQL checks on live Bronze/Silver tables to inspect nulls, inverted timestamps &amp; out-of-range scores
+spark.sql("""
+SELECT
+    COUNT(*) AS total_rows,
+    COUNT_IF(order_id IS NULL OR TRIM(order_id) = '') AS null_order_id,
+    COUNT_IF(customer_unique_id IS NULL) AS null_customer_unique_id,
+    COUNT_IF(order_delivered_customer_date &lt; order_purchase_timestamp) AS inverted_delivery_ts,
+    COUNT_IF(review_score NOT BETWEEN 1 AND 5) AS invalid_review_scores
+FROM dbo.bronze_orders_enriched
+""")
+
+# [payments] Validation / DQ rule step: evaluate domain rules and append a specific dq_reason tag to failing records
+valid_states = [
+    "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
+    "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC",
+    "SP", "SE", "TO",
+]
+
+evaluated_df = df_silver_stage.withColumn(
+    "dq_reason",
+    F.when(F.col("customer_unique_id").isNull(), F.lit("NULL_CUSTOMER_UNIQUE_ID"))
+     .when(~F.col("customer_state").isin(valid_states), F.lit("INVALID_STATE_CODE"))
+     .when(F.col("review_score").isNotNull() &amp; ~F.col("review_score").between(1, 5), F.lit("INVALID_REVIEW_SCORE"))
+     .when(F.col("payment_value") &lt; 0, F.lit("NEGATIVE_PAYMENT_VALUE"))
+     .otherwise(F.lit(None))
+)
+
+# [reviews] Quarantine &amp; clean split: write bad rows to dbo.dq_invalid_row_logs (DLQ); overwrite clean rows to Silver table
+quarantine_df = evaluated_df.filter(F.col("dq_reason").isNotNull()).withColumn(
+    "quarantined_at", F.current_timestamp()
+)
+quarantine_df.write.format("delta").mode("append").saveAsTable("dbo.dq_invalid_row_logs")
+
+silver_clean_df = evaluated_df.filter(F.col("dq_reason").isNull()).drop("dq_reason")
+silver_clean_df.write.format("delta").mode("overwrite").saveAsTable("dbo.silver_clean_records")</pre>
+
+    <span data-right-label>Walkthrough: Profiling vs. Cleaning vs. DQ Quarantine &amp; DLQ Auditing</span>
+    <span data-step-title="orders: Profiling (Data_Profiling.Notebook) — Observe Live Data" data-badge="orders · emerald" data-log-at="Data_Profiling.Notebook">
+      • How profiling is done: Runs read-only Spark SQL queries (COUNT_IF, COUNT(*)) across live Bronze tables to profile null keys, delivery date paradoxes (delivery date < purchase date), and out-of-bounds review scores.
+      • Why needed (vs. guessing rules): Real production data contains unexpected anomalies. Profiling establishes empirical baselines before writing strict DQ rules, preventing over-filtering valid edge cases.
+      • Interview angle: Demonstrates data discovery discipline—profiling informs rule thresholds rather than hardcoding arbitrary assumptions.
+    </span>
+    <span data-step-title="customers: Cleaning vs. Validation — Why Both Are Needed" data-badge="customers · sky" data-log-at="Profiling vs Clean vs DQ">
+      • Cleaning: Standardizes deterministic formatting (lowercasing cities, trimming whitespace, converting 0 installments to 1, mapping customer_unique_id).
+      • Validation / DQ check: Evaluates business rule validity (valid Brazilian state enums, scores within 1..5, non-null customer keys) and flags rule breaches.
+      • What breaks if missed: Cleaning without validation allows invalid business domain data (e.g., negative payment amounts or score=9) to reach Silver tables.
+    </span>
+    <span data-step-title="payments &amp; reviews: Dead-Letter Queue (DLQ) Quarantine Architecture" data-badge="payments &amp; reviews · violet" data-log-at="dbo.dq_invalid_row_logs">
+      • Where bad rows are saved: Appended directly to the Delta table dbo.dq_invalid_row_logs in the Fabric Lakehouse.
+      • Bad row metadata: Each quarantined record stores the full raw payload along with dq_reason (e.g. 'INVALID_REVIEW_SCORE', 'NULL_CUSTOMER_UNIQUE_ID') and a quarantined_at timestamp.
+      • Why quarantine beats dropping/crashing: Dropping bad rows silently distorts data lineage. Crashing the job halts pipeline execution for minor dirty records. Quarantine isolates bad rows so clean records propagate while dirty rows are preserved for analysis.
+    </span>
+    <span data-step-title="reviews: How Engineers Audit &amp; Spot Bad Logs in Production" data-badge="reviews · amber" data-log-at="Dynamic_DQ.Notebook">
+      • How to query bad logs: Engineers inspect quarantined rows by running `SELECT dq_reason, COUNT(*) FROM dbo.dq_invalid_row_logs GROUP BY dq_reason` or joining against audit summary logs.
+      • Automated tracking: The count of quarantined records is logged into dbo.dq_summary during each pipeline run, surfacing spike anomalies immediately.
+      • Interview angle: Shows production observability—explaining how to trace, quarantine, and remediate bad data without breaking SLA.
+    </span>
+
+    <div data-note-title="Decision Making">
+      • Implemented a Dead-Letter Queue (DLQ) pattern in Microsoft Fabric using `dbo.dq_invalid_row_logs` to decouple data validation from pipeline halting.
+    </div>
+    <div data-note-title="Step Explanation">
+      • Step 1: Run read-only diagnostic profiling on live Bronze datasets.
+      • Step 2: Evaluate DQ rules in PySpark and append failure reason tags (`dq_reason`).
+      • Step 3: Route failed records to `dbo.dq_invalid_row_logs` (Delta append) and valid records to Silver (Delta overwrite).
+    </div>
+    <div data-note-title="Functions &amp; Tools">
+      • Spark SQL COUNT_IF(), PySpark F.when().otherwise(), F.current_timestamp(), Delta append (`dbo.dq_invalid_row_logs`), Delta overwrite (`dbo.silver_clean_records`).
+    </div>
+    <div data-note-title="Interview Discussion Points">
+      • Difference between exploratory profiling, data cleaning, and DQ rule enforcement.
+      • Dead-Letter Queue (DLQ) implementation details in Delta Lake.
+      • How to inspect and audit quarantined logs via SQL without blocking pipeline runs.
+    </div>
+  </div>
+
+  <!-- CARD 3: OBSERVABILITY, LOGGING & CIRCUIT BREAKER -->
+  <div
+    data-qc-card-id="card3"
+    data-heading="3. Observability &amp; Audit — Detection, Delta Storage &amp; Alert Threshold"
+    data-subtitle="Explains how row loss is detected, where audit metrics are stored in Lakehouse Delta tables, and how the >10% loss circuit breaker halts Gold execution."
+  >
+    <span data-left-label>Fabric: logger.py (Delta Audit Logs &amp; Circuit Breaker)</span>
+    <pre data-left-code># [payments] Save stage counts, invalid totals &amp; circuit breaker evaluations to Lakehouse Delta tables (dbo.pipeline_audit_log &amp; dbo.dq_summary)
+def log_stage_and_check_breaker(
+    dataset: str,
+    stage: str,
+    before_cnt: int,
+    after_cnt: int,
+    invalid_cnt: int = 0,
+    max_loss_pct: float = 10.0,
+    run_id: str = "run_001",
+):
+    spark = SparkSession.builder.getOrCreate()
+
+    # [orders] Detect row loss across pipeline checkpoints: calculate dropped_cnt and loss_pct
+    dropped_cnt = max(before_cnt - after_cnt, 0)
+    loss_pct = (dropped_cnt / before_cnt * 100.0) if before_cnt &gt; 0 else 100.0
+
+    # [reviews] Circuit breaker trip criteria: zero remaining rows OR loss_pct > max_loss_pct (e.g. > 10% drop)
+    circuit_tripped = (after_cnt == 0) or (loss_pct &gt; max_loss_pct)
+    status = "TRIPPED_STOP" if circuit_tripped else "PASS"
+
+    spark.createDataFrame(
+        [(run_id, dataset, stage, int(after_cnt), status)],
+        "run_id STRING, dataset STRING, stage STRING, row_count BIGINT, status STRING",
+    ).withColumn("logged_at", F.current_timestamp()).write.format("delta").mode("append").saveAsTable(
+        "dbo.pipeline_audit_log"
+    )
+
+    spark.createDataFrame(
+        [(run_id, dataset, stage, int(before_cnt), int(after_cnt), int(dropped_cnt), int(invalid_cnt), round(loss_pct, 2), float(max_loss_pct), status)],
+        "run_id STRING, dataset STRING, stage STRING, before_rows BIGINT, after_rows BIGINT, dropped_rows BIGINT, invalid_rows BIGINT, loss_pct DOUBLE, threshold_pct DOUBLE, status STRING",
+    ).withColumn("logged_at", F.current_timestamp()).write.format("delta").mode("append").saveAsTable(
+        "dbo.dq_summary"
+    )
+
+    # [customers] Raise RuntimeError on circuit trip to block Gold write &amp; alert engineering
+    if circuit_tripped:
+        raise RuntimeError(
+            f"[ALERT / STOP] {dataset} at {stage}: lost {loss_pct:.2f}% ({dropped_cnt}/{before_cnt}) &gt; {max_loss_pct}% threshold"
+        )</pre>
+
+    <span data-right-label>Walkthrough: Row Loss Detection, Delta Storage &amp; Stop Threshold</span>
+    <span data-step-title="orders: How Row Loss Is Detected &amp; What Criteria Are Checked" data-badge="orders · emerald" data-log-at="before_cnt vs after_cnt">
+      • How loss is detected: Compares row counts before transformation/DQ (before_cnt) against output row counts (after_cnt) at stage boundaries (Bronze -> Silver -> Gold).
+      • Formula: `dropped_cnt = before_cnt - after_cnt` and `loss_pct = (dropped_cnt / before_cnt) * 100`.
+      • Evaluation criteria: Checks whether loss_pct exceeds max_loss_pct (default 10.0%) OR if output row count hits 0 (after_cnt == 0).
+    </span>
+    <span data-step-title="payments: Where Logged Data Is Saved &amp; How to Query Audit Logs" data-badge="payments · violet" data-log-at="dbo.pipeline_audit_log &amp; dbo.dq_summary">
+      • Delta storage tables: Audit metrics are saved to two managed Delta tables in Microsoft Fabric:
+        1. `dbo.pipeline_audit_log`: Stores run_id, dataset, stage, row_count, status, and logged_at timestamp.
+        2. `dbo.dq_summary`: Stores granular before/after row counts, dropped_rows, invalid_rows, loss_pct, threshold_pct, and status.
+      • How to spot bad logs: Run `SELECT * FROM dbo.dq_summary WHERE status = 'TRIPPED_STOP'` to inspect runs where loss percentage exceeded thresholds.
+    </span>
+    <span data-step-title="reviews: What % Lost Triggers a Circuit Stop &amp; Why It Matters" data-badge="reviews · amber" data-log-at="max_loss_pct = 10.0">
+      • Stop threshold: If row loss exceeds 10.0% (or output is 0 rows), `circuit_tripped` evaluates to True and status is set to 'TRIPPED_STOP'.
+      • Pipeline action: Raises a `RuntimeError` which halts notebook execution immediately, preventing incomplete or corrupted Silver datasets from overwriting Gold star-schema tables.
+      • Real incident link: Prevented an active bug during development where an overly aggressive regex (`r"\s+"`) altered review whitespace and dropped >50% of review records.
+    </span>
+    <span data-step-title="customers: Engineering Implementation &amp; Interview Trade-Offs" data-badge="customers · sky" data-log-at="log_stage_and_check_breaker">
+      • Implementation design: Reusable `log_stage_and_check_breaker()` function inside `logger.py` called at every stage transition, guaranteeing uniform logging across all 9 Olist datasets.
+      • Interview trade-off discussion: Fixed percentage thresholds (10%) catch massive join failures or regex bugs, but small reference tables (e.g., category_translation with 71 rows) or seasonal volume drops require configurable per-table thresholds to avoid false positives.
+    </span>
+
+    <div data-note-title="Decision Making">
+      • Built an automated circuit breaker mechanism (`logger.py`) linked to Delta audit tables (`dbo.pipeline_audit_log`, `dbo.dq_summary`) that raises `RuntimeError` to halt Gold promotion when row drop exceeds 10%.
+    </div>
+    <div data-note-title="Step Explanation">
+      • Step 1: Capture `before_cnt` and `after_cnt` around stage transformations.
+      • Step 2: Compute `dropped_cnt`, `loss_pct`, and evaluate `circuit_tripped` boolean.
+      • Step 3: Append structured audit records to `dbo.pipeline_audit_log` and `dbo.dq_summary`.
+      • Step 4: Raise `RuntimeError` if threshold is breached to stop pipeline execution.
+    </div>
+    <div data-note-title="Functions &amp; Tools">
+      • PySpark SparkSession, F.current_timestamp(), Delta Lake append mode, Python RuntimeError.
+    </div>
+    <div data-note-title="Interview Discussion Points">
+      • How to build automated circuit breakers for ETL data pipelines.
+      • Delta table schema design for operational audit logs (`dbo.pipeline_audit_log` & `dbo.dq_summary`).
+      • How percentage-based drop thresholds catch silent pipeline bugs (e.g. >50% regex data drop incident).
+      • Calibration of circuit breaker thresholds across varying dataset sizes.
+    </div>
+  </div>
+
+</body>
+</html>

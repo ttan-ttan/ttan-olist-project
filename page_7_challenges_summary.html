@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olist Data Engineering Project — Challenges &amp; Summary</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+  />
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-image:
+        linear-gradient(to bottom, rgba(11, 17, 32, 0.68), rgba(11, 17, 32, 0.82)),
+        url('background2.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    .glass-slide-card {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-slide-card:hover {
+      border-color: rgba(148, 163, 184, 0.42);
+    }
+
+    .hover-tile {
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .hover-tile:hover {
+      transform: translateY(-2px);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .wrap-safe,
+    pre,
+    code {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    /* Floating Up / Down Box Stepper */
+    .box-stepper {
+      position: fixed;
+      right: 16px;
+      bottom: 24px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.65);
+    }
+
+    .box-stepper-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .box-stepper-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.7);
+      transform: scale(1.05);
+    }
+
+    .box-stepper-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .box-stepper-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      color: #cbd5e1;
+      padding: 1px 4px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
+
+  <!-- TOP NAV HEADER -->
+  <header class="max-w-7xl mx-auto w-full pb-4 mb-6 border-b border-slate-700/70">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <a
+        href="page_1_executive_summary.html"
+        class="flex items-center gap-3.5 group focus:outline-none focus:ring-2 focus:ring-orange-400 rounded-xl p-1 -ml-1 transition"
+        title="Return to Executive Summary"
+      >
+        <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-400/40 flex items-center justify-center text-orange-400 group-hover:bg-orange-500/25 transition shrink-0">
+          <i class="fa-solid fa-flag-checkered text-lg"></i>
+        </div>
+        <div>
+          <span class="block text-lg sm:text-xl font-bold text-white group-hover:text-orange-300 transition tracking-tight">
+            Olist Data Engineering Project
+          </span>
+          <span class="block text-xs sm:text-sm text-slate-300">
+            Challenges, Workarounds, CRISP-DM Learnings &amp; Summary
+          </span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary Page Navigation" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <a href="page_1_executive_summary.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">1. Overview</a>
+        <a href="page_2_data_model.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">2. Data Model</a>
+        <a href="page_3_etl_process.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">3. ETL Process</a>
+        <a href="page_4_logging_qc.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">4. Logging &amp; QC</a>
+        <a href="page_5_cicd_pivot.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">5. CI/CD Pivot</a>
+        <a href="page_6_analysis_viz.html" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-xs transition">6. Analysis &amp; Viz</a>
+        <a href="page_7_challenges_summary.html" aria-current="page" class="px-3 py-1.5 rounded-lg bg-orange-500 text-slate-950 font-semibold text-xs shadow-sm transition">7. Challenges &amp; Summary</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto w-full flex-1 space-y-6">
+
+    <!-- BOX 1: KEY ENGINEERING CHALLENGES & PRACTICAL WORKAROUNDS -->
+    <section id="challenges-workarounds" data-jump-box="Challenges & Workarounds" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-rose-500/15 border border-rose-400/35 flex items-center justify-center text-rose-400 shrink-0">
+            <i class="fa-solid fa-wrench text-base"></i>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white">
+            Challenges Faced &amp; Team Workarounds
+          </h1>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-amber-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-shield-halved mr-1.5 text-amber-400"></i>Trial Limits &amp; Time Pressure
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-rose-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-rose-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-microchip text-rose-400"></i>
+            <span>4-Core Spark &amp; API Blocks</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li><strong>Challenge:</strong> Free trial tenant capped Spark at ~4 cores (1 job runs while 3 wait) and blocked native Git sync and pipeline API paths.</li>
+            <li><strong>Workaround:</strong> Shifted cleaning, validation, and unit tests locally first before Spark runs, and combined Service Principal timestamp updates, runtime <code class="text-rose-200">src/</code> fetch, and Power Automate backup triggers.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-amber-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-amber-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-database text-amber-400"></i>
+            <span>Data Quality &amp; Cross-Table Joins</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li><strong>Challenge:</strong> Real e-commerce records had data quality edge cases, and cross-table joins required time to align grain, keys, and logic.</li>
+            <li><strong>Workaround:</strong> Enforced medallion validation/quarantine checks and discussed join rules explicitly before coding transformations.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-sky-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-sky-300 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-people-arrows text-sky-400"></i>
+            <span>Time Squeeze &amp; Strength Split</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li><strong>Challenge:</strong> CI/CD workarounds and join discussions created tight schedule pressure across different team paces.</li>
+            <li><strong>Workaround:</strong> Split work by strength—CI/CD lead handled automation, Power BI specialist built the dashboard template early, another owned pipeline workflow, and another evaluated results &amp; slides.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOX 2: WHAT WE LEARNT ABOUT CRISP-DM -->
+    <section id="crisp-dm-learnings" data-jump-box="CRISP-DM Learnings" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-diagram-project text-base"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">
+            What We Learnt About CRISP-DM in Practice
+          </h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-sky-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-repeat mr-1.5 text-sky-400"></i>Iterative &amp; Vertical
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-sky-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-sky-300 text-sm">1. Design Before Coding</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Clarifying business goals, event vs. baseline definitions, and target schema upfront prevents rework.</li>
+            <li>Treat CRISP-DM phases as a feedback loop—refining assumptions as real data reveals quirks.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-emerald-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-emerald-300 text-sm">2. Vertical Slicing Over Waiting</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Completing one vertical slice end-to-end (e.g., Orders from raw to Gold/BI) proves the pipeline pattern early.</li>
+            <li>Removes linear bottlenecks so teammates can work on other datasets/slices at their own pace.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-amber-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-amber-300 text-sm">3. Reusable Prep Templates</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Standardized schema readers and validation templates reduce copy-paste mistakes across multiple tables.</li>
+            <li>Helps teammates with varying PySpark experience ramp up faster without blocking core progress.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-rose-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-rose-300 text-sm">4. Evaluation &amp; Deployment Loop</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Aligning Gold joins and validating DAX metrics against expectations keeps dashboard numbers trustworthy.</li>
+            <li>Deployment realities (trial limits, PR reviews) feed straight back into how code is packaged and triggered.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOX 3: PR RULES, ANOMALY ALERTS & DATA CHANGE REQUESTS -->
+    <section id="governance-change-requests" data-jump-box="PR Rules, Alerts & Change Requests" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-code-pull-request text-base"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">
+            Stricter PR Rules, Anomaly Alerts &amp; Data Change Requests
+          </h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-emerald-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-sliders mr-1.5 text-emerald-400"></i>Change &amp; Risk Control
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-emerald-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-emerald-300 text-sm">Stricter GitHub PR Rules</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Require peer review, passing tests, and clear change notes before merging into <code class="text-emerald-200">main</code>.</li>
+            <li>Reduces accidental overwrites, conflicting joins, and last-minute breakage before demos or runs.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-rose-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-rose-300 text-sm">Alerting on Anomaly Drops</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Flag unexpected drops in row counts, order volume, or revenue against baseline thresholds.</li>
+            <li>Catches bad filters, broken joins, or partial loads early before they distort charts.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-amber-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-amber-300 text-sm">Handling Data Change Requests (CRs)</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li><strong>Does current design cater for it?</strong> Partially—modular <code class="text-amber-200">src/</code> and Medallion layers handle metric/rule tweaks, but schema drift &amp; history versioning are light.</li>
+            <li><strong>How to improve:</strong> Assess grain/DAX impact first, add schema-drift checks &amp; SCD tracking, test via PR + <code class="text-amber-200">pytest</code>, and run controlled backfills.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOX 4: WHAT WE DIDN'T IMPLEMENT, NEXT IMPROVEMENTS & OVERALL TEAM TAKEAWAYS -->
+    <section id="improvements-summary" data-jump-box="Improvements & Overall Summary" class="glass-slide-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl scroll-mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-road text-base"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">
+            Next Improvements, Unimplemented Scope &amp; Team Summary
+          </h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-emerald-300 text-xs font-mono w-fit">
+          <i class="fa-solid fa-check-circle mr-1.5 text-emerald-400"></i>Wrap-Up
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-emerald-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-emerald-300 text-sm">Reliability &amp; Deployment Control</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Add automated DQ failure gates, alerts, and controlled reruns to stop bad data early and speed recovery.</li>
+            <li>Pin deployed versions, promote across environments, and keep a tested rollback path.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-sky-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-sky-300 text-sm">Data Evolution &amp; What Wasn't Built</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li>Add schema-drift checks, slowly changing dimensions, lineage, and operational monitoring to support growth.</li>
+            <li><strong>Not implemented in scope:</strong> Native two-way Fabric Git sync, packaged wheel releases, secret vaults, automated anomaly push alerts, and multi-year event comparisons.</li>
+          </ul>
+        </div>
+
+        <div class="hover-tile rounded-xl bg-slate-900/80 border border-amber-400/40 p-4 space-y-2">
+          <div class="font-mono font-bold text-amber-300 text-sm">Overall Team &amp; BSM Takeaways</div>
+          <ul class="space-y-1.5 list-disc pl-4 text-slate-300 leading-relaxed">
+            <li><strong>Clear ownership &amp; early blockers:</strong> Confirm who owns what and flag blockers early instead of carrying silent stress.</li>
+            <li><strong>Evidence &amp; timely updates:</strong> Anchor revisions on data/evidence, separate feedback from individuals, and keep everyone updated when logic shifts.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="hover-tile rounded-xl bg-slate-900/85 border border-emerald-400/45 p-4 text-xs text-emerald-200 font-mono flex items-start gap-2.5">
+        <i class="fa-solid fa-award text-emerald-400 text-base mt-0.5 shrink-0"></i>
+        <div>
+          Summary: Combined CRISP-DM discipline, vertical slicing, local testing, and pragmatic CI/CD workarounds to deliver a working Olist analytics pipeline—while documenting clear trade-offs and production next steps.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING UP / DOWN BOX STEPPER -->
+  <div class="box-stepper" role="group" aria-label="Jump between boxes">
+    <button type="button" id="btn-box-up" class="box-stepper-btn" onclick="jumpBox(-1)" title="Previous box" aria-label="Previous box">
+      <i class="fa-solid fa-chevron-up text-xs"></i>
+    </button>
+    <span id="box-stepper-counter" class="box-stepper-label" title="Current box">1/4</span>
+    <button type="button" id="btn-box-down" class="box-stepper-btn" onclick="jumpBox(1)" title="Next box" aria-label="Next box">
+      <i class="fa-solid fa-chevron-down text-xs"></i>
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="max-w-7xl mx-auto w-full pt-4 mt-6 border-t border-slate-700/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-300 font-mono">
+    <span>Olist Data Engineering Case Study · Page 7 of 7</span>
+    <span>Group 2 · Error404</span>
+  </footer>
+
+  <script>
+    (function () {
+      const jumpBoxes = Array.from(document.querySelectorAll("[data-jump-box]"));
+      let activeBoxIndex = 0;
+
+      function updateStepperUI() {
+        const counterEl = document.getElementById("box-stepper-counter");
+        const upBtn = document.getElementById("btn-box-up");
+        const downBtn = document.getElementById("btn-box-down");
+        if (!jumpBoxes.length) return;
+        if (counterEl) {
+          counterEl.textContent = `${activeBoxIndex + 1}/${jumpBoxes.length}`;
+          counterEl.title = jumpBoxes[activeBoxIndex].getAttribute("data-jump-box") || "";
+        }
+        if (upBtn) upBtn.disabled = activeBoxIndex <= 0;
+        if (downBtn) downBtn.disabled = activeBoxIndex >= jumpBoxes.length - 1;
+      }
+
+      function syncActiveBoxFromScroll() {
+        if (!jumpBoxes.length) return;
+        const scrollPos = window.scrollY + 140;
+        let currentIdx = 0;
+        jumpBoxes.forEach((box, idx) => {
+          if (box.offsetTop <= scrollPos) currentIdx = idx;
+        });
+        activeBoxIndex = currentIdx;
+        updateStepperUI();
+      }
+
+      window.jumpBox = function (delta) {
+        if (!jumpBoxes.length) return;
+        const nextIdx = Math.min(Math.max(activeBoxIndex + delta, 0), jumpBoxes.length - 1);
+        activeBoxIndex = nextIdx;
+        updateStepperUI();
+        jumpBoxes[nextIdx].scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+
+      window.addEventListener("scroll", syncActiveBoxFromScroll, { passive: true });
+      updateStepperUI();
+    })();
+  </script>
+</body>
+</html>
+```[cite: 1, 5]
+
+### Suggested Next Steps
+* **Share notes from `CRISP-DM-Olist`:** Paste any specific sections or diagrams from your GitHub repository if you want to refine the CRISP-DM or vertical-slicing bullets further.
+* **Keep the interactive simulation standalone:** If you want to embed or link your 8-stage CRISP-DM simulation HTML alongside Page 7, add a direct link to it from the header or Box 2.
