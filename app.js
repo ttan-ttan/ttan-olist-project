@@ -21,7 +21,18 @@ const titles = [
   "14. Proof of Work Hub"
 ];
 
+function getSlideSteps() {
+  return Array.from(document.querySelectorAll('#stageCanvas .scene-element[id^="slide"]'))
+    .map((slide) => Number(slide.id.slice(5)))
+    .filter(Number.isInteger)
+    .sort((a, b) => a - b);
+}
+
 function updateNav(step) {
+  const slideSteps = getSlideSteps();
+  const currentIndex = slideSteps.indexOf(step);
+  const lastStep = slideSteps[slideSteps.length - 1] ?? totalSteps;
+
   const navTitle = document.getElementById('navTitle');
   if (navTitle) {
     navTitle.innerText = titles[step - 1] || `Slide ${step}`;
@@ -30,11 +41,11 @@ function updateNav(step) {
   const progressContainer = document.getElementById('navProgress');
   if (progressContainer) {
     progressContainer.innerHTML = '';
-    for (let i = 1; i <= totalSteps; i++) {
+    slideSteps.forEach((slideStep, index) => {
       const dot = document.createElement('div');
-      dot.className = `w-4 h-1.5 rounded-full transition-colors ${i === step ? 'bg-cyan-400' : (i < step ? 'bg-cyan-800' : 'bg-slate-700')}`;
+      dot.className = `w-4 h-1.5 rounded-full transition-colors ${index === currentIndex ? 'bg-cyan-400' : (index < currentIndex ? 'bg-cyan-800' : 'bg-slate-700')}`;
       progressContainer.appendChild(dot);
-    }
+    });
   }
 
   const body = document.getElementById('appBody');
@@ -43,10 +54,10 @@ function updateNav(step) {
   if (body) {
     body.className = "flex flex-col w-screen h-screen select-none transition-colors duration-700";
 
-    if (step === 1 || step === totalSteps) {
+    if (step === 1 || step === lastStep) {
       body.classList.add('slide-bg-cover');
       if (navIcon) {
-        navIcon.className = step === totalSteps
+        navIcon.className = step === lastStep
           ? "fa-solid fa-folder-tree text-cyan-400 text-lg"
           : "fa-solid fa-server text-cyan-400 text-lg";
       }
@@ -65,7 +76,7 @@ function updateNav(step) {
 
   const nextBtn = document.getElementById('nextBtn');
   if (nextBtn) {
-    nextBtn.style.visibility = step === totalSteps ? 'hidden' : 'visible';
+    nextBtn.style.visibility = step === lastStep ? 'hidden' : 'visible';
   }
 }
 
@@ -265,18 +276,23 @@ function restartStory() {
 }
 
 function goToLastPage() {
-  showSlide(totalSteps);
+  const slideSteps = getSlideSteps();
+  showSlide(slideSteps[slideSteps.length - 1] ?? totalSteps);
 }
 
 function nextScene() {
-  if (currentStep < totalSteps) {
-    showSlide(currentStep + 1);
+  const slideSteps = getSlideSteps();
+  const currentIndex = slideSteps.indexOf(currentStep);
+  if (currentIndex >= 0 && currentIndex < slideSteps.length - 1) {
+    showSlide(slideSteps[currentIndex + 1]);
   }
 }
 
 function prevScene() {
-  if (currentStep > 1) {
-    showSlide(currentStep - 1);
+  const slideSteps = getSlideSteps();
+  const currentIndex = slideSteps.indexOf(currentStep);
+  if (currentIndex > 0) {
+    showSlide(slideSteps[currentIndex - 1]);
   }
 }
 
